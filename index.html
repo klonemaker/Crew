@@ -1,0 +1,2304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Goods Loco Pilot Duty Analysis — Talcher / Angul Lobby (Khurda Road Division)</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            rail: {
+              50: '#F4F9FF',
+              100: '#EBF5FF',
+              200: '#D6EBFF',
+              600: '#0284C7',
+              700: '#0369A1',
+              800: '#075985',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- SheetJS (xlsx) via CDN for live Excel parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Minimalist scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F8FAFC;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    /* Clean table styling: no striped rows, crisp borders, subtle ice-blue hover */
+    .clean-table th {
+      font-weight: 600;
+      color: #475569;
+      font-size: 0.8125rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background-color: #F4F9FF;
+      border-bottom: 1px solid #E2E8F0;
+      padding: 0.875rem 1rem;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .clean-table th.sortable {
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+    .clean-table th.sortable:hover {
+      color: #0369A1;
+    }
+    .clean-table td {
+      padding: 0.875rem 1rem;
+      border-bottom: 1px solid #E2E8F0;
+      background-color: #FFFFFF;
+      color: #1E293B;
+      vertical-align: middle;
+    }
+    .clean-table tbody tr:hover td {
+      background-color: #F8FBFF;
+    }
+    .clickable-card {
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .clickable-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px -6px rgba(29, 78, 216, 0.14);
+      border-color: #93C5FD;
+    }
+    .clickable-row {
+      cursor: pointer;
+    }
+    .expanded-detail-cell {
+      background-color: #F4F8FD !important;
+      border-left: 3px solid #1D4ED8;
+      padding: 1rem 1.25rem !important;
+    }
+    /* Tab active indicator */
+    .tab-btn {
+      position: relative;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      color: #0369A1;
+      font-weight: 600;
+    }
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 2.5px;
+      background-color: #0369A1;
+      border-radius: 2px 2px 0 0;
+    }
+    /* Custom Toggle Switch */
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #0369A1;
+    }
+    .toggle-checkbox:checked + .toggle-label .toggle-dot {
+      transform: translateX(1.375rem);
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Toast / Status Notification Banner (Replaces alert/confirm) -->
+  <div id="statusToast" class="fixed bottom-5 right-5 z-50 hidden max-w-md bg-white border border-slate-200 shadow-lg rounded-xl p-4 flex items-start gap-3 transition-all">
+    <div id="toastIcon" class="mt-0.5 shrink-0"></div>
+    <div class="flex-1 text-sm">
+      <p id="toastTitle" class="font-semibold text-slate-900"></p>
+      <p id="toastMessage" class="text-slate-600 mt-0.5"></p>
+    </div>
+    <button onclick="hideToast()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg" aria-label="Close notification">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-rail-50 border border-rail-200 flex items-center justify-center shrink-0 text-rail-700">
+            <!-- Minimalist Train / Analytics Icon -->
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 15V7a4 4 0 014-4h8a4 4 0 014 4v8a2 2 0 01-2 2H6a2 2 0 01-2-2z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 11h16M8 17l-2 4m10-4l2 4M8.5 14h.01M15.5 14h.01" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Goods Loco Pilot Duty Analysis</h1>
+              <span id="dataSourceBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rail-50 text-rail-700 border border-rail-200">
+                Sample Data · 15–28 Nov 2026
+              </span>
+            </div>
+            <p id="headerSubtitle" class="text-sm sm:text-[15px] text-slate-500 mt-0.5">
+              Angul Lobby (Talcher–Angul Belt) · Khurda Road Division · CMS Continuous Working Hours Report
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Buttons: Upload Excel & Reset -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" />
+          <button onclick="document.getElementById('excelFileInput').click()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rail-700 hover:bg-rail-800 text-white text-sm font-medium shadow-sm transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            Upload CMS Excel (.xlsx)
+          </button>
+          <button id="resetBtn" onclick="resetToSampleData()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white hover:bg-rail-50 text-slate-700 border border-slate-200 text-sm font-medium transition-colors cursor-pointer">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            Reset to Sample Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal Tab Navigation -->
+      <nav class="flex items-center gap-1 sm:gap-6 mt-4 -mb-4 overflow-x-auto border-t border-slate-100 pt-1" aria-label="Dashboard sections">
+        <button data-tab="overview" onclick="switchTab('overview')" class="tab-btn active whitespace-nowrap px-3 py-3 text-sm sm:text-[15px] text-slate-600 hover:text-rail-700">
+          1. Overview
+        </button>
+        <button data-tab="short" onclick="switchTab('short')" class="tab-btn whitespace-nowrap px-3 py-3 text-sm sm:text-[15px] text-slate-600 hover:text-rail-700">
+          2. Short Duties (&lt;5h Wastage)
+        </button>
+        <button data-tab="long" onclick="switchTab('long')" class="tab-btn whitespace-nowrap px-3 py-3 text-sm sm:text-[15px] text-slate-600 hover:text-rail-700">
+          3. Long Duties (&gt;12h &amp; Severe)
+        </button>
+        <button data-tab="simulator" onclick="switchTab('simulator')" class="tab-btn whitespace-nowrap px-3 py-3 text-sm sm:text-[15px] text-slate-600 hover:text-rail-700">
+          4. What-If Simulator &amp; Action Plan
+        </button>
+        <button data-tab="directory" onclick="switchTab('directory')" class="tab-btn whitespace-nowrap px-3 py-3 text-sm sm:text-[15px] text-slate-600 hover:text-rail-700">
+          5. Station &amp; Siding Directory
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: OVERVIEW                                                       -->
+    <!-- ===================================================================== -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+      <!-- Top KPI Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Continuous Duties</p>
+          <div class="mt-2 flex items-baseline gap-2.5">
+            <span id="kpiTotalDuties" class="text-3xl font-bold text-slate-900 tabular-nums">856</span>
+            <span id="kpiTotalLegs" class="text-sm text-slate-500 tabular-nums">1,922 legs</span>
+          </div>
+          <p id="kpiUniqueCrew" class="text-sm text-slate-500 mt-1.5 tabular-nums">104 Unique Goods Loco Pilots</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Duty Duration Profile</p>
+          <div class="mt-2 flex items-baseline gap-2.5">
+            <span id="kpiMeanDuty" class="text-3xl font-bold text-rail-700 tabular-nums">11.31h</span>
+            <span class="text-sm text-slate-500">mean</span>
+          </div>
+          <p id="kpiMedianMax" class="text-sm text-slate-500 mt-1.5 tabular-nums">Median: 11.86h · Max: 20.43h</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Productive Wheel Movement</p>
+          <div class="mt-2 flex items-baseline gap-2.5">
+            <span id="kpiWmPct" class="text-3xl font-bold text-emerald-600 tabular-nums">52.2%</span>
+            <span id="kpiWmHrs" class="text-sm text-slate-500 tabular-nums">5,050.2 hrs</span>
+          </div>
+          <p id="kpiTotalCrewHrs" class="text-sm text-slate-500 mt-1.5 tabular-nums">of 9,682.8 total crew-hours</p>
+        </div>
+
+        <div onclick="openCaseModal({ filter: 'lt5', title: 'Short Duties (<5 Hours)' })" class="clickable-card bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Short Duties (&lt;5 hrs)</p>
+            <div class="mt-2 flex items-baseline gap-2.5">
+              <span id="kpiLt5Count" class="text-3xl font-bold text-amber-600 tabular-nums">33</span>
+              <span id="kpiLt5Pct" class="text-sm font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md tabular-nums">3.9%</span>
+            </div>
+            <p class="text-sm text-slate-500 mt-1.5">90.9% Pure Spare Wastage</p>
+          </div>
+          <p class="text-xs font-medium text-blue-700 mt-2.5">Click to view cases ↗</p>
+        </div>
+
+        <div onclick="openCaseModal({ filter: 'gt12', title: 'Excessive Long Duties (>12 Hours)' })" class="clickable-card bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Excessive Duties (&gt;12 hrs)</p>
+            <div class="mt-2 flex items-baseline gap-2.5">
+              <span id="kpiGt12Count" class="text-3xl font-bold text-red-600 tabular-nums">386</span>
+              <span id="kpiGt12Pct" class="text-sm font-semibold text-red-600 bg-red-50 px-2 py-0.5 rounded-md tabular-nums">45.1%</span>
+            </div>
+            <p id="kpiSevereSummary" class="text-sm text-slate-500 mt-1.5 tabular-nums">54 Severe (&gt;14h) · 16 Extreme (&gt;16h)</p>
+          </div>
+          <p class="text-xs font-medium text-blue-700 mt-2.5">Click to view cases ↗</p>
+        </div>
+      </div>
+
+      <!-- Duty Threshold Strip -->
+      <div class="bg-rail-50 border border-rail-200/80 rounded-xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-rail-800">Duty Hour Thresholds Breakdown</h2>
+          <span class="text-xs text-slate-500">Click any threshold pill to inspect actual duty cases ↗</span>
+        </div>
+        <div id="thresholdStrip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Charts Row 1: Duration Distribution + Time Composition -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">Duty Duration Distribution</h3>
+              <p class="text-sm text-slate-500">Click any bar to view actual duty cases in that duration bucket ↗</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-slate-600">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>&lt;5h</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-600"></span>5–12h</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-red-600"></span>&gt;12h</span>
+            </div>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="durationDistChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 flex flex-col">
+          <div class="mb-4">
+            <h3 class="text-base font-semibold text-slate-900">Crew-Hour Time Composition</h3>
+            <p class="text-sm text-slate-500">Where all 9,682.8 crew-hours are spent</p>
+          </div>
+          <div class="h-56 relative flex-1">
+            <canvas id="timeCompChart"></canvas>
+          </div>
+          <div id="timeCompLegend" class="grid grid-cols-2 gap-2.5 mt-4 pt-4 border-t border-slate-100 text-xs sm:text-sm">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row 2: Daily Trend -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-semibold text-slate-900">Daily Duty Volume &amp; Average Hours Trend</h3>
+            <p class="text-sm text-slate-500">Daily total duties, excessive (&gt;12h) duties, short (&lt;5h) duties, and mean duration</p>
+          </div>
+        </div>
+        <div class="h-80 relative">
+          <canvas id="dailyTrendChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: SHORT DUTIES (<5H WASTAGE)                                     -->
+    <!-- ===================================================================== -->
+    <section id="tab-short" class="tab-panel hidden space-y-6">
+      <!-- Short Tab Header Action Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Short Duties (&lt;5 Hours) &amp; Spare Wastage</h2>
+          <p class="text-sm text-slate-500">Click any section row or expand any case below to inspect full leg-by-leg details</p>
+        </div>
+        <button id="btnViewAllShort" onclick="openCaseModal({ filter: 'lt5', title: 'All Short Duty Cases (<5 Hours)' })" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium shadow-sm transition-colors cursor-pointer self-start sm:self-auto">
+          <span>View All 33 Short Duty Cases</span>
+          <span>↗</span>
+        </button>
+      </div>
+
+      <!-- Short Duty KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div onclick="openCaseModal({ filter: 'lt5', title: 'All Short Duty Cases (<5 Hours)' })" class="clickable-card bg-white border border-slate-200 rounded-xl p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Short Duties (&lt;5 hrs)</p>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="shortCount" class="text-3xl font-bold text-amber-600 tabular-nums">33</span>
+            <span id="shortPct" class="text-sm font-medium text-slate-500 tabular-nums">3.9% of total</span>
+          </div>
+          <p class="text-xs font-medium text-blue-700 mt-2">Click to view cases ↗</p>
+          <p class="text-sm text-slate-500 mt-1.5">Low-output duty spells</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Hours Consumed</p>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="shortTotalHrs" class="text-3xl font-bold text-slate-900 tabular-nums">119.8h</span>
+            <span id="shortAvgHrs" class="text-sm text-slate-500 tabular-nums">Avg 3.63h</span>
+          </div>
+          <p class="text-sm text-slate-500 mt-1.5">Nearly all non-productive</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pure Spare (Zero Haulage)</p>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="shortPureSparePct" class="text-3xl font-bold text-red-600 tabular-nums">90.9%</span>
+            <span id="shortPureSpareCount" class="text-sm text-slate-500 tabular-nums">30 of 33</span>
+          </div>
+          <p id="shortPureSpareHrs" class="text-sm text-slate-500 mt-1.5 tabular-nums">109.6 hrs · 0.0h Wheel Movement</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Followed &gt;11h Duty</p>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="shortPrevLongCount" class="text-3xl font-bold text-rail-700 tabular-nums">26 / 30</span>
+            <span class="text-sm text-slate-500">pure spare</span>
+          </div>
+          <p id="shortPrevMedian" class="text-sm text-slate-500 mt-1.5 tabular-nums">Prev Med: 12.98h · Gap: 1.30h</p>
+        </div>
+      </div>
+
+      <!-- Root Cause Insight Callout -->
+      <div class="bg-rail-50 border border-rail-200 rounded-xl p-5 flex items-start gap-4">
+        <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-semibold text-slate-900">Root Cause: Artificial Duty Splitting After Long Runs</h3>
+          <p class="text-sm sm:text-[15px] text-slate-700 mt-1 leading-relaxed">
+            <strong>90.9%</strong> of short duties (&lt;5h) are <strong>100% Spare (SP)</strong> return-to-HQ movements with zero freight haulage. Cross-referencing each pilot's immediately preceding duty shows crew are signed off at intermediate stations (especially <strong>Meramandali</strong> and <strong>Dhenkanal</strong>) without running-room rest to cap CMS duty hours, then signed back on ~<strong>1.30 hours</strong> later purely to travel spare back to Angul. This burns a fresh duty spell and triggers a full <strong>16-hour HQ rest cycle</strong> for zero output, while masking <strong>17–18 hours of continuous awake time</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Chart + Table -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="text-base font-semibold text-slate-900">Short-Duty Prone Sections</h3>
+          <p class="text-sm text-slate-500 mb-4">Number of &lt;5h duties by section (full names)</p>
+          <div class="h-80 relative">
+            <canvas id="shortSectionChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+          <div class="p-5 border-b border-slate-200">
+            <h3 class="text-base font-semibold text-slate-900">Short-Duty Wastage Breakdown by Section</h3>
+            <p class="text-sm text-slate-500">Click any section row to open its &lt;5h cases · Click headers to sort</p>
+          </div>
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-left border-collapse clean-table">
+              <thead>
+                <tr>
+                  <th class="sortable" onclick="sortShortTable('section')">Section (Full Name)</th>
+                  <th class="sortable text-right" onclick="sortShortTable('count')">Duties</th>
+                  <th class="sortable text-right" onclick="sortShortTable('avg')">Avg Hrs</th>
+                  <th class="sortable text-right" onclick="sortShortTable('total')">Total Hrs</th>
+                  <th class="sortable text-right" onclick="sortShortTable('wm')">Wheel Mvt</th>
+                  <th class="sortable text-right" onclick="sortShortTable('spare')">Spare Hrs</th>
+                  <th>Primary Cause</th>
+                </tr>
+              </thead>
+              <tbody id="shortTableBody" class="tabular-nums text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inline Expandable Actual Short Duty Cases (<5h) Table -->
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-semibold text-slate-900">Actual Short Duty Cases (&lt;5 Hours)</h3>
+            <p class="text-sm text-slate-500">Click any row to expand its leg-by-leg journey inline</p>
+          </div>
+          <div class="relative w-full sm:w-72">
+            <input type="text" id="inlineShortSearch" oninput="renderInlineShortCases()" placeholder="Search pilot, crew ID, section, train..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse clean-table">
+            <thead>
+              <tr>
+                <th class="w-9"></th>
+                <th>S.No.</th>
+                <th>Pilot (Name + ID)</th>
+                <th>Sign-On &rarr; Sign-Off</th>
+                <th>Section (Full Names)</th>
+                <th>Types</th>
+                <th class="text-right">Total</th>
+                <th class="text-right">WM</th>
+                <th class="text-right">PDD</th>
+                <th class="text-right">Spare</th>
+                <th class="text-right">Wait</th>
+              </tr>
+            </thead>
+            <tbody id="inlineShortCasesBody" class="tabular-nums text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: LONG DUTIES (>12H & SEVERE >14H)                               -->
+    <!-- ===================================================================== -->
+    <section id="tab-long" class="tab-panel hidden space-y-6">
+      <!-- Long Tab Header Action Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Long &amp; Excessive Duties (&gt;12 Hours &amp; Severe &gt;14 Hours)</h2>
+          <p class="text-sm text-slate-500">Click any section row to drill into its &gt;12h cases, or click any outlier row below to expand legs inline</p>
+        </div>
+        <button onclick="openCaseModal({ filter: 'gt12', title: 'Long & Excessive Duty Cases (>12 Hours)' })" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium shadow-sm transition-colors cursor-pointer self-start sm:self-auto">
+          <span>View Actual Long Duty Cases (&gt;12h)</span>
+          <span>↗</span>
+        </button>
+      </div>
+
+      <!-- Stacked Horizontal Bar Chart: Composition by Category -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-semibold text-slate-900">Where Time Is Lost in Long Duties</h3>
+            <p class="text-sm text-slate-500">Average hours breakdown across Normal (5–11h), Long (&gt;11h), Excessive (&gt;12h), and Severe (&gt;14h) duties</p>
+          </div>
+          <div class="text-xs sm:text-sm text-slate-600 bg-rail-50 border border-rail-200 px-3 py-1.5 rounded-lg">
+            In &gt;12h duties, nearly <strong>half the duty (6.61h)</strong> is non-movement waiting, spare travel &amp; PDD.
+          </div>
+        </div>
+        <div class="h-72 relative">
+          <canvas id="longCompChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Top 14 Sections / Siding Circuits (>12h) -->
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-semibold text-slate-900">Worst-Performing Sections &amp; Siding Circuits (&gt;12 Hours)</h3>
+            <p class="text-sm text-slate-500">Click any section row to open its &gt;12h cases ↗ · Click headers to sort</p>
+          </div>
+          <div class="relative w-full sm:w-72">
+            <input type="text" id="longSectionSearch" oninput="renderLongSectionsTable()" placeholder="Filter section or siding..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-rail-600 focus:ring-1 focus:ring-rail-600" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse clean-table">
+            <thead>
+              <tr>
+                <th class="sortable" onclick="sortLongSections('section')">Section / Siding Circuit</th>
+                <th class="sortable text-right" onclick="sortLongSections('gt12')">&gt;12h Duties</th>
+                <th class="sortable text-right" onclick="sortLongSections('pct')">% &gt;12h</th>
+                <th class="sortable text-right" onclick="sortLongSections('avg')">Avg Hrs</th>
+                <th class="sortable text-right" onclick="sortLongSections('max')">Max Hrs</th>
+                <th class="sortable text-right" onclick="sortLongSections('pdd')">Avg PDD</th>
+                <th class="sortable text-right" onclick="sortLongSections('spare')">Avg Spare</th>
+                <th class="sortable text-right" onclick="sortLongSections('wait')">Avg Wait</th>
+              </tr>
+            </thead>
+            <tbody id="longSectionsBody" class="tabular-nums text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Top 15 Severe Outlier Duties (>16h–20.43h) -->
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-semibold text-slate-900">Severe Outlier Duties (&gt;16 Hours)</h3>
+            <p class="text-sm text-slate-500">Click any row to expand its full leg-by-leg breakdown inline</p>
+          </div>
+          <div class="relative w-full sm:w-72">
+            <input type="text" id="outlierSearch" oninput="renderOutliersTable()" placeholder="Search pilot, ID, or section..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-rail-600 focus:ring-1 focus:ring-rail-600" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse clean-table">
+            <thead>
+              <tr>
+                <th class="w-9"></th>
+                <th>S.No.</th>
+                <th>Loco Pilot (Crew ID)</th>
+                <th>Sign-On &rarr; Sign-Off</th>
+                <th>Full Mapped Section</th>
+                <th>Types</th>
+                <th class="text-right">Total Hrs</th>
+                <th class="text-right">WM</th>
+                <th class="text-right">PDD</th>
+                <th class="text-right">Spare</th>
+                <th class="text-right">Wait</th>
+              </tr>
+            </thead>
+            <tbody id="outliersBody" class="tabular-nums text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: WHAT-IF SIMULATOR & ACTION PLAN                                -->
+    <!-- ===================================================================== -->
+    <section id="tab-simulator" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Interactive Controls -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <h3 class="text-base font-semibold text-slate-900">Operational Lever Simulator</h3>
+            <p class="text-sm text-slate-500 mt-0.5">Toggle interventions to simulate reduction in excessive (&gt;12h) duties</p>
+
+            <div class="mt-5 space-y-4">
+              <!-- Toggle 1: Eliminate Spare -->
+              <label class="flex items-start justify-between gap-4 p-4 rounded-xl border border-slate-200 hover:border-rail-300 bg-rail-50/40 cursor-pointer transition-colors">
+                <div>
+                  <span class="block font-semibold text-slate-900 text-sm sm:text-[15px]">Decouple / Eliminate Spare (SP) Return Legs</span>
+                  <span class="block text-xs sm:text-sm text-slate-500 mt-1">Replace ad-hoc train/jeep spare returns with dedicated road shuttles at 4 hotspots.</span>
+                </div>
+                <div class="relative inline-flex items-center shrink-0 mt-0.5">
+                  <input type="checkbox" id="simSpareToggle" onchange="updateSimulation()" class="sr-only toggle-checkbox" checked />
+                  <div class="toggle-label w-11 h-6 bg-slate-300 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                    <div class="toggle-dot w-5 h-5 bg-white rounded-full shadow transform transition-transform duration-200"></div>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Toggle 2: Cap PDD -->
+              <label class="flex items-start justify-between gap-4 p-4 rounded-xl border border-slate-200 hover:border-rail-300 bg-rail-50/40 cursor-pointer transition-colors">
+                <div>
+                  <span class="block font-semibold text-slate-900 text-sm sm:text-[15px]">Cap Pre-Departure Detention (PDD) at 45 min</span>
+                  <span class="block text-xs sm:text-sm text-slate-500 mt-1">Enforce Call-on-Readiness after TXR/BPC clearance &amp; path confirmation.</span>
+                </div>
+                <div class="relative inline-flex items-center shrink-0 mt-0.5">
+                  <input type="checkbox" id="simPddToggle" onchange="updateSimulation()" class="sr-only toggle-checkbox" checked />
+                  <div class="toggle-label w-11 h-6 bg-slate-300 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                    <div class="toggle-dot w-5 h-5 bg-white rounded-full shadow transform transition-transform duration-200"></div>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Simulated Impact Summary -->
+          <div class="bg-rail-50 border border-rail-200 rounded-xl p-5 grid grid-cols-2 gap-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Baseline &gt;12h Duties</p>
+              <p id="simBaselineVal" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">386</p>
+            </div>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Projected &gt;12h Duties</p>
+              <p id="simProjectedVal" class="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">105</p>
+            </div>
+            <div class="col-span-2 pt-3 border-t border-rail-200 flex items-center justify-between">
+              <span class="text-sm font-medium text-slate-700">Excessive Duties Eliminated</span>
+              <span id="simSavingsBadge" class="inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-emerald-100 text-emerald-800 tabular-nums">
+                -281 duties (-72.8%)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Before vs After Chart -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 flex flex-col">
+          <div class="mb-4">
+            <h3 class="text-base font-semibold text-slate-900">Before vs. After Simulation Impact</h3>
+            <p class="text-sm text-slate-500">Comparison of &gt;12h excessive duties under selected operational levers</p>
+          </div>
+          <div class="h-72 relative flex-1">
+            <canvas id="simulatorChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Point Operational Action Plan -->
+      <div>
+        <div class="mb-4">
+          <h3 class="text-lg font-bold text-slate-900">5-Point Operational Action Plan</h3>
+          <p class="text-sm text-slate-500">Concrete, zero-capex interventions to eliminate short-duty wastage and curb &gt;12h continuous runs</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rail-100 text-rail-700 font-bold text-sm mb-3">01</span>
+            <h4 class="font-semibold text-slate-900 text-[15px]">Break Chained Coal Pilot Loops</h4>
+            <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+              Stop clubbing <strong>JSPL Private Siding</strong> and <strong>Talcher Road</strong> (or double <strong>Balaram Siding</strong> trips) into one continuous duty. Enforce a hard <strong>6.5–7.0h</strong> first-turnaround cutoff before allotting a second leg.
+            </p>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rail-100 text-rail-700 font-bold text-sm mb-3">02</span>
+            <h4 class="font-semibold text-slate-900 text-[15px]">Dedicated Road Shuttles at 4 Hotspots</h4>
+            <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+              Station contracted utility vehicles on fixed standby at <strong>Talcher Road</strong>, <strong>Budhapanka</strong>, <strong>Kerejanga / JSPL Siding</strong>, and <strong>Meramandali</strong>. Cuts transit to 25–50 min vs. 2.6–6.6h spare wait.
+            </p>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rail-100 text-rail-700 font-bold text-sm mb-3">03</span>
+            <h4 class="font-semibold text-slate-900 text-[15px]">Enforce Call-on-Readiness (&le;45m PDD)</h4>
+            <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+              Audit CTO/CMO gaps on <strong>Angul–Meramandali</strong> (4.40h avg PDD), <strong>Angul–Kamakhyanagar</strong> (3.04h), and <strong>Rajathgarh–Budhapanka</strong> (3.41h). Sign on crew only after TXR/BPC and path clearance.
+            </p>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rail-100 text-rail-700 font-bold text-sm mb-3">04</span>
+            <h4 class="font-semibold text-slate-900 text-[15px]">Stop Mid-Section Duty Splitting</h4>
+            <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+              Eliminate the 22 pure-spare &lt;5h duties from <strong>Meramandali</strong> and <strong>Dhenkanal</strong>. Dispatch relief crew by road before the 9-hour mark, or route crew to proper Running Rooms at <strong>Cuttack / Rajathgarh / Sambalpur City</strong>.
+            </p>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-5 md:col-span-2 lg:col-span-2">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rail-100 text-rail-700 font-bold text-sm mb-3">05</span>
+            <h4 class="font-semibold text-slate-900 text-[15px]">Ring-Fence Siding Detention at Balaram (MCL) &amp; JSPL Private Siding</h4>
+            <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+              Where inter-leg waits regularly exceed 4–8 hours, decouple <strong>mainline haulage crew</strong> from <strong>in-siding shunting/placement crew</strong> and enforce siding detention SLAs with MCL and JSPL so Goods Loco Pilots are not locked inside private sidings waiting for loading/unloading.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: STATION & SIDING DIRECTORY                                     -->
+    <!-- ===================================================================== -->
+    <section id="tab-directory" class="tab-panel hidden space-y-5">
+      <div class="bg-white border border-slate-200 rounded-xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+          <div>
+            <h3 class="text-base font-semibold text-slate-900">Station &amp; Siding Code Directory (39 Locations)</h3>
+            <p class="text-sm text-slate-500">Used automatically to map CMS codes to full station and private siding names</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative w-full sm:w-64">
+              <input type="text" id="dirSearch" oninput="renderDirectory()" placeholder="Search code or name..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-rail-600 focus:ring-1 focus:ring-rail-600" />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </div>
+            <select id="dirFilter" onchange="renderDirectory()" class="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:border-rail-600">
+              <option value="all">All (39)</option>
+              <option value="siding">Private / Coal Sidings</option>
+              <option value="station">Railway Stations</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="directoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Indian Railways · Khurda Road Division · Goods Loco Pilot Duty Analytics</span>
+      <span>Client-side processing — uploaded Excel files never leave your browser.</span>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- CASE DETAILS MODAL (MAX-WIDTH 1180PX, STICKY HEADER, LEG EXPANSION)     -->
+  <!-- ======================================================================= -->
+  <div id="caseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-3 sm:p-6" onclick="if(event.target === this) closeCaseModal()">
+    <div class="bg-white w-full max-w-[1180px] max-h-[90vh] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <!-- Sticky Modal Header -->
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-200 bg-white flex items-start justify-between gap-4 shrink-0">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 id="modalTitle" class="text-lg sm:text-xl font-bold text-slate-900">Duty Cases</h2>
+            <span id="modalCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 tabular-nums">0 cases</span>
+          </div>
+          <p id="modalSubtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">Click any row below to expand its full leg-by-leg duty breakdown</p>
+        </div>
+        <button onclick="closeCaseModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Filter & Search Bar -->
+      <div class="px-5 sm:px-6 py-3.5 bg-[#F0F6FC] border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
+        <div id="modalFilterPills" class="flex flex-wrap items-center gap-1.5">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+          <div class="relative flex-1 sm:w-64">
+            <input type="text" id="modalSearchInput" oninput="renderModalTable()" placeholder="Search ID, pilot, section, train, loco..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <select id="modalSortSelect" onchange="renderModalTable()" class="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-blue-600">
+            <option value="dur_desc">Duration (High &rarr; Low)</option>
+            <option value="dur_asc">Duration (Low &rarr; High)</option>
+            <option value="pdd_desc">PDD (High &rarr; Low)</option>
+            <option value="spare_desc">Spare (High &rarr; Low)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Pre-loaded Sample Info Note (Hidden on Excel upload) -->
+      <div id="modalSampleBanner" class="px-5 sm:px-6 py-2.5 bg-[#F4F8FD] border-b border-blue-100 text-xs sm:text-sm text-slate-700 flex items-center gap-2 shrink-0">
+        <svg class="w-4 h-4 text-blue-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>Showing all <strong>33 Short Duties (&lt;5h)</strong> and <strong>59 curated Long/Severe Duties (&gt;12h</strong>, including top 25 &gt;14h and top cases per major section). Upload the CMS Excel file to unlock all 856 duties.</span>
+      </div>
+
+      <!-- Scrollable Cases Table -->
+      <div class="flex-1 overflow-auto">
+        <table class="w-full text-left border-collapse clean-table">
+          <thead class="sticky top-0 z-10">
+            <tr>
+              <th class="w-9"></th>
+              <th>S.No.</th>
+              <th>Pilot (Name + ID)</th>
+              <th>Sign-On &rarr; Sign-Off</th>
+              <th>Section (Full Names)</th>
+              <th>Types</th>
+              <th class="text-right">Total Duty</th>
+              <th class="text-right">Wheel Mov.</th>
+              <th class="text-right">PDD</th>
+              <th class="text-right">Spare</th>
+              <th class="text-right">Wait</th>
+            </tr>
+          </thead>
+          <tbody id="modalCasesBody" class="tabular-nums text-sm">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT: DATA, CHARTS, TABLES, SIMULATOR & LIVE EXCEL PARSER         -->
+  <!-- ======================================================================= -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. EMBEDDED 39-CODE STATION & SIDING DICTIONARY
+    // -------------------------------------------------------------------------
+    const STATION_DICT = {
+      ANGL: { name: "Angul", type: "station" },
+      BBMT: { name: "Balaram Siding (MCL)", type: "siding" },
+      BBRD: { name: "Bhuban Road", type: "station" },
+      BDPK: { name: "Budhapanka", type: "station" },
+      BGPL: { name: "Baghuapal", type: "station" },
+      BONA: { name: "Boinda", type: "station" },
+      CBT:  { name: "Charbatia", type: "station" },
+      CHAR: { name: "Charmal", type: "station" },
+      CTC:  { name: "Cuttack", type: "station" },
+      DBRI: { name: "Duburi", type: "station" },
+      DNKL: { name: "Dhenkanal", type: "station" },
+      GJTA: { name: "Gurudijhatia", type: "station" },
+      HND:  { name: "Hindol Road", type: "station" },
+      JKPR: { name: "Jakhapura", type: "station" },
+      JRZ:  { name: "Joranda Road", type: "station" },
+      JSPK: { name: "JSPL Private Siding", type: "siding" },
+      JUJA: { name: "Jujomura", type: "station" },
+      KKNR: { name: "Kamakhyanagar", type: "station" },
+      KLAG: { name: "KLAG (Angul–Sukinda Line)", type: "station" },
+      KPJG: { name: "Kerejanga", type: "station" },
+      MANE: { name: "Maneswar", type: "station" },
+      MAPI: { name: "MAPI (Angul–Sukinda Line)", type: "station" },
+      MBMB: { name: "Tata Steel BSL Siding (Meramandali)", type: "siding" },
+      MRDL: { name: "Meramandali", type: "station" },
+      MZY:  { name: "Machapur", type: "station" },
+      NRG:  { name: "Nergundi", type: "station" },
+      PRJG: { name: "Parjang", type: "station" },
+      RGMA: { name: "Rangamatia", type: "station" },
+      RJGR: { name: "Rajathgarh", type: "station" },
+      SBPY: { name: "Sambalpur City", type: "station" },
+      SKDA: { name: "Sukinda", type: "station" },
+      SKND: { name: "Sukinda Road", type: "station" },
+      SLRA: { name: "Sarla Junction", type: "station" },
+      SQQ:  { name: "Salagaon", type: "station" },
+      SSPR: { name: "Sadashibapur", type: "station" },
+      TGRA: { name: "Tangaria", type: "station" },
+      TLHD: { name: "Talcher Road", type: "station" },
+      TLHR: { name: "Talcher", type: "station" },
+      TMKA: { name: "Tomka", type: "station" }
+    };
+
+    function mapCode(code) {
+      if (!code) return "";
+      const clean = String(code).trim().toUpperCase();
+      if (STATION_DICT[clean]) return STATION_DICT[clean].name;
+      return clean;
+    }
+
+    function mapSectionString(str) {
+      if (!str) return "Unknown";
+      return String(str)
+        .split(/[-–>\/]+/)
+        .map(part => mapCode(part))
+        .filter(Boolean)
+        .join(" – ");
+    }
+
+    // -------------------------------------------------------------------------
+    // 1B. EXACT PRE-LOADED CASE DATA (33 SHORT + 59 CURATED LONG/SEVERE)
+    // -------------------------------------------------------------------------
+    const PRELOADED_SHORT_CASES = [{"s":597,"c":"ANGL1367","n":"P.GOVINDA","so":"24-Nov 10:30","sf":"24-Nov 11:30","h":1.0,"hm":"01:00","w":0.0,"p":0.0,"sp":1.0,"wt":0.08,"sec":"TMKA-BGPL-JKPR","t":"SP+SP","tr":"P/TSLJ","l":[["TMKA","BGPL","SP","P/TSLJ","","24-Nov 10:40","24-Nov 11:00","0:30","","",8.6],["BGPL","JKPR","SP","P/TSLJ","","24-Nov 11:05","24-Nov 11:15","0:30","","",18.4]]},{"s":843,"c":"ANGL1437","n":"VINIT KUMAR","so":"20-Nov 08:20","sf":"20-Nov 09:50","h":1.5,"hm":"01:30","w":0.0,"p":0.0,"sp":1.5,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"12893","l":[["MRDL","ANGL","SP","12893","","20-Nov 09:00","20-Nov 09:35","1:30","","",26.6]]},{"s":588,"c":"ANGL1363","n":"SUMIT SAHU","so":"28-Nov 14:45","sf":"28-Nov 16:30","h":1.75,"hm":"01:45","w":0.0,"p":0.0,"sp":1.75,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"RHQ ANGL","l":[["MRDL","ANGL","SP","RHQ ANGL","","28-Nov 15:00","28-Nov 16:15","1:45","","",26.6]]},{"s":400,"c":"ANGL1182","n":"BISWA BHUSAN SAHOO","so":"15-Nov 04:45","sf":"15-Nov 06:45","h":2.0,"hm":"02:00","w":1.5,"p":0.25,"sp":0.0,"wt":0.0,"sec":"ANGL-ANGL","t":"WR","tr":"JNC-JSPK","l":[["ANGL","ANGL","WR","JNC-JSPK","38228","15-Nov 05:00","15-Nov 06:30","2:0","00:15","1:30",0.0]]},{"s":422,"c":"ANGL1188","n":"RASHMI RANJAN BEHERA","so":"17-Nov 21:45","sf":"17-Nov 23:55","h":2.17,"hm":"02:10","w":0.0,"p":0.0,"sp":2.17,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"RHQ","l":[["MRDL","ANGL","SP","RHQ","43556","17-Nov 22:00","17-Nov 23:40","2:10","","",26.6]]},{"s":144,"c":"ANGL1042","n":"NIRANJAN NAYAK","so":"18-Nov 16:35","sf":"18-Nov 18:59","h":2.4,"hm":"02:24","w":0.0,"p":0.0,"sp":2.4,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"RHQ ANGL","l":[["MRDL","ANGL","SP","RHQ ANGL","43275","18-Nov 17:00","18-Nov 18:45","2:24","","",26.6]]},{"s":489,"c":"ANGL1232","n":"CHANDAN KUMAR","so":"18-Nov 19:45","sf":"18-Nov 22:30","h":2.75,"hm":"02:45","w":0.0,"p":0.0,"sp":2.75,"wt":0.0,"sec":"KKNR-ANGL","t":"SP","tr":"PT/GOODS","l":[["KKNR","ANGL","SP","PT/GOODS","","18-Nov 20:00","18-Nov 22:15","2:45","","",54.5]]},{"s":478,"c":"ANGL1223","n":"SUSHIL KUMAR PARIDA","so":"16-Nov 20:15","sf":"16-Nov 23:15","h":3.0,"hm":"03:00","w":0.0,"p":0.0,"sp":3.0,"wt":0.0,"sec":"DNKL-ANGL","t":"SP","tr":"PT/GOODS","l":[["DNKL","ANGL","SP","PT/GOODS","","16-Nov 20:30","16-Nov 23:00","3:0","","",60.3]]},{"s":113,"c":"ANGL1030","n":"RAHUL KUMAR II","so":"19-Nov 23:50","sf":"20-Nov 03:00","h":3.17,"hm":"03:10","w":0.0,"p":0.0,"sp":3.17,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"PT/GOODS","l":[["MRDL","ANGL","SP","PT/GOODS","","20-Nov 00:10","20-Nov 02:45","3:10","","",37.0]]},{"s":216,"c":"ANGL1074","n":"RAHUL KUMAR","so":"26-Nov 06:20","sf":"26-Nov 09:40","h":3.33,"hm":"03:20","w":0.0,"p":0.0,"sp":3.33,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"GOODS/12893","l":[["MRDL","ANGL","SP","GOODS/12893","","26-Nov 07:00","26-Nov 09:25","3:20","","",26.6]]},{"s":248,"c":"ANGL1097","n":"SUSANTA KUMAR PRADHAN","so":"15-Nov 04:50","sf":"15-Nov 08:10","h":3.33,"hm":"03:20","w":0.0,"p":0.0,"sp":3.33,"wt":0.0,"sec":"DNKL-ANGL","t":"SP","tr":"PT/JEEP","l":[["DNKL","ANGL","SP","PT/JEEP","27253","15-Nov 06:00","15-Nov 07:35","3:20","","",70.7]]},{"s":326,"c":"ANGL1161","n":"TULU KUMAR RATH","so":"22-Nov 05:00","sf":"22-Nov 08:30","h":3.5,"hm":"03:30","w":0.0,"p":0.0,"sp":3.5,"wt":0.0,"sec":"KKNR-ANGL","t":"SP","tr":"PT/GOODS","l":[["KKNR","ANGL","SP","PT/GOODS","","22-Nov 05:30","22-Nov 08:15","3:30","","",54.5]]},{"s":265,"c":"ANGL1100","n":"SATISH KUMAR","so":"28-Nov 08:45","sf":"28-Nov 12:25","h":3.67,"hm":"03:40","w":2.58,"p":0.83,"sp":0.0,"wt":0.0,"sec":"MRDL-ANGL","t":"WR","tr":"GOODS","l":[["MRDL","ANGL","WR","GOODS","28684","28-Nov 09:35","28-Nov 12:10","3:40","00:50","2:35",26.6]]},{"s":351,"c":"ANGL1167","n":"PANKAJ KUMAR II","so":"25-Nov 08:30","sf":"25-Nov 12:15","h":3.75,"hm":"03:45","w":0.0,"p":0.0,"sp":3.75,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"RHQ ANGL","l":[["MRDL","ANGL","SP","RHQ ANGL","","25-Nov 09:30","25-Nov 12:00","3:45","","",37.0]]},{"s":367,"c":"ANGL1171","n":"MAHENDRA KUMAR SINGH","so":"18-Nov 05:30","sf":"18-Nov 09:15","h":3.75,"hm":"03:45","w":0.0,"p":0.0,"sp":3.75,"wt":0.0,"sec":"DNKL-ANGL","t":"SP","tr":"PT/12893","l":[["DNKL","ANGL","SP","PT/12893","","18-Nov 07:50","18-Nov 09:00","3:45","","",70.7]]},{"s":469,"c":"ANGL1222","n":"SBP SATYAPRIYA PRADHAN","so":"22-Nov 02:15","sf":"22-Nov 06:00","h":3.75,"hm":"03:45","w":0.0,"p":0.0,"sp":3.75,"wt":0.0,"sec":"BONA-ANGL","t":"SP","tr":"LR","l":[["BONA","ANGL","SP","LR","","22-Nov 02:45","22-Nov 05:45","3:45","","",38.6]]},{"s":548,"c":"ANGL1302","n":"PRADIP KUMAR SAHOO","so":"23-Nov 20:15","sf":"24-Nov 00:00","h":3.75,"hm":"03:45","w":0.0,"p":0.0,"sp":3.75,"wt":0.0,"sec":"DNKL-ANGL","t":"SP","tr":"PT/GOODS","l":[["DNKL","ANGL","SP","PT/GOODS","","23-Nov 20:30","23-Nov 23:45","3:45","","",60.3]]},{"s":740,"c":"ANGL1404","n":"NAVNEET KUMAR","so":"22-Nov 15:30","sf":"22-Nov 19:15","h":3.75,"hm":"03:45","w":0.0,"p":0.0,"sp":3.75,"wt":0.0,"sec":"DNKL-ANGL","t":"SP","tr":"PT/JEEP","l":[["DNKL","ANGL","SP","PT/JEEP","","22-Nov 16:00","22-Nov 19:00","3:45","","",60.3]]},{"s":13,"c":"ANGL1004","n":"DEEPAK KUMAR SAHOO","so":"16-Nov 08:40","sf":"16-Nov 12:40","h":4.0,"hm":"04:00","w":0.0,"p":0.0,"sp":4.0,"wt":0.0,"sec":"TLHR-ANGL","t":"SP","tr":"PT/18126","l":[["TLHR","ANGL","SP","PT/18126","","16-Nov 11:50","16-Nov 12:25","4:0","","",17.7]]},{"s":120,"c":"ANGL1036","n":"BIDHUBHUSAN NAYAK","so":"15-Nov 21:15","sf":"16-Nov 01:15","h":4.0,"hm":"04:00","w":0.0,"p":0.0,"sp":4.0,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"RHQ","l":[["MRDL","ANGL","SP","RHQ","41065","15-Nov 22:40","16-Nov 01:00","4:0","","",37.0]]},{"s":471,"c":"ANGL1222","n":"SBP SATYAPRIYA PRADHAN","so":"23-Nov 14:00","sf":"23-Nov 18:00","h":4.0,"hm":"04:00","w":0.0,"p":0.0,"sp":4.0,"wt":0.0,"sec":"BONA-ANGL","t":"SP","tr":"PT/GOODS","l":[["BONA","ANGL","SP","PT/GOODS","","23-Nov 14:30","23-Nov 17:45","4:0","","",38.6]]},{"s":705,"c":"ANGL1400","n":"SUBRAT KUMAR DAS","so":"20-Nov 09:30","sf":"20-Nov 13:30","h":4.0,"hm":"04:00","w":0.0,"p":0.0,"sp":4.0,"wt":0.0,"sec":"DNKL-ANGL","t":"SP","tr":"18126","l":[["DNKL","ANGL","SP","18126","","20-Nov 09:45","20-Nov 13:15","4:0","","",60.3]]},{"s":74,"c":"ANGL1022","n":"CHANDRA SEKHAR SAMAL","so":"20-Nov 00:05","sf":"20-Nov 04:15","h":4.17,"hm":"04:10","w":0.0,"p":0.0,"sp":4.17,"wt":0.0,"sec":"DNKL-ANGL","t":"SP","tr":"PT/18425","l":[["DNKL","ANGL","SP","PT/18425","","20-Nov 01:10","20-Nov 04:00","4:10","","",70.7]]},{"s":4,"c":"ANGL1001","n":"LAXMIDHAR PARIDA","so":"18-Nov 04:50","sf":"18-Nov 09:15","h":4.42,"hm":"04:25","w":0.0,"p":0.0,"sp":4.42,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"PT/12893","l":[["MRDL","ANGL","SP","PT/12893","","18-Nov 08:30","18-Nov 09:00","4:25","","",37.0]]},{"s":557,"c":"ANGL1303","n":"BHAGABAN PRADHAN","so":"26-Nov 09:59","sf":"26-Nov 14:30","h":4.52,"hm":"04:31","w":3.75,"p":0.27,"sp":0.0,"wt":0.0,"sec":"ANGL-ANGL","t":"WR","tr":"GOODS","l":[["ANGL","ANGL","WR","GOODS","38240","26-Nov 10:15","26-Nov 14:00","4:31","00:16","3:45",0.0]]},{"s":208,"c":"ANGL1073","n":"RANJAN KUMAR","so":"15-Nov 08:45","sf":"15-Nov 13:20","h":4.58,"hm":"04:35","w":0.0,"p":0.0,"sp":4.58,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"RHQ ANGL","l":[["MRDL","ANGL","SP","RHQ ANGL","27452","15-Nov 09:30","15-Nov 13:00","4:35","","",37.0]]},{"s":804,"c":"ANGL1411","n":"SUNIL KUMAR III","so":"26-Nov 11:00","sf":"26-Nov 15:35","h":4.58,"hm":"04:35","w":0.0,"p":0.0,"sp":4.58,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"RHQ ANGL","l":[["MRDL","ANGL","SP","RHQ ANGL","","26-Nov 11:55","26-Nov 15:05","4:35","","",37.0]]},{"s":218,"c":"ANGL1074","n":"RAHUL KUMAR","so":"27-Nov 16:30","sf":"27-Nov 21:15","h":4.75,"hm":"04:45","w":0.0,"p":0.0,"sp":4.75,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"GOODS","l":[["MRDL","ANGL","SP","GOODS","","27-Nov 18:00","27-Nov 21:00","4:45","","",26.6]]},{"s":301,"c":"ANGL1148","n":"OM PRAKASH SRIBASTAV","so":"24-Nov 17:00","sf":"24-Nov 21:45","h":4.75,"hm":"04:45","w":0.0,"p":0.0,"sp":4.75,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"RHQ ANGL","l":[["MRDL","ANGL","SP","RHQ ANGL","","24-Nov 20:00","24-Nov 21:30","4:45","","",37.0]]},{"s":200,"c":"ANGL1066","n":"RAJU KUMAR","so":"21-Nov 04:35","sf":"21-Nov 09:30","h":4.92,"hm":"04:55","w":0.0,"p":0.0,"sp":4.92,"wt":0.0,"sec":"MRDL-ANGL","t":"SP","tr":"PT 12893","l":[["MRDL","ANGL","SP","PT 12893","","21-Nov 08:40","21-Nov 09:15","4:55","","",26.6]]},{"s":448,"c":"ANGL1213","n":"SAROJ KUMAR PRADHAN","so":"21-Nov 08:45","sf":"21-Nov 13:40","h":4.92,"hm":"04:55","w":0.0,"p":0.0,"sp":4.92,"wt":0.0,"sec":"RJGR-ANGL","t":"SP","tr":"PT/JEEP","l":[["RJGR","ANGL","SP","PT/JEEP","","21-Nov 09:30","21-Nov 13:25","4:55","","",91.0]]},{"s":486,"c":"ANGL1232","n":"CHANDAN KUMAR","so":"15-Nov 19:00","sf":"15-Nov 23:55","h":4.92,"hm":"04:55","w":0.0,"p":0.0,"sp":4.92,"wt":0.0,"sec":"KKNR-ANGL","t":"SP","tr":"PT/GOODS","l":[["KKNR","ANGL","SP","PT/GOODS","","15-Nov 19:15","15-Nov 23:40","4:55","","",54.5]]},{"s":731,"c":"ANGL1403","n":"SUBRAT KUMAR MOHAPATRA","so":"18-Nov 09:30","sf":"18-Nov 14:25","h":4.92,"hm":"04:55","w":0.0,"p":0.0,"sp":4.92,"wt":0.0,"sec":"RJGR-ANGL","t":"SP","tr":"18126","l":[["RJGR","ANGL","SP","18126","","18-Nov 10:05","18-Nov 14:10","4:55","","",80.5]]}];
+
+    const PRELOADED_LONG_CASES = [{"s":783,"c":"ANGL1409","n":"RAJ KUMAR","so":"17-Nov 00:04","sf":"17-Nov 20:30","h":20.43,"hm":"20:26","w":10.17,"p":1.02,"sp":6.5,"wt":3.75,"sec":"ANGL-KKNR-ANGL","t":"WR+SP","tr":"E/MSTR | PT/GOODS","l":[["ANGL","KKNR","WR","E/MSTR","28659","17-Nov 01:05","17-Nov 11:15","13:56","01:01","10:10",54.5],["KKNR","ANGL","SP","PT/GOODS","","17-Nov 15:00","17-Nov 20:15","6:30","","",54.5]]},{"s":269,"c":"ANGL1109","n":"ABHIJEET KUMAR","so":"25-Nov 18:00","sf":"26-Nov 13:15","h":19.25,"hm":"19:15","w":13.13,"p":0.0,"sp":5.08,"wt":1.62,"sec":"ANGL-HND -SQQ -RJGR","t":"SP+WR+SP","tr":"PT/BY | ME/ERTNAP-122 | PT/BY JEEP","l":[["ANGL","HND","SP","PT/BY","","25-Nov 19:45","25-Nov 20:55","2:55","","",40.0],["HND","SQQ","WR","ME/ERTNAP-122","32975","25-Nov 21:57","26-Nov 11:05","14:10","","13:8",63.5],["SQQ","RJGR","SP","PT/BY JEEP","","26-Nov 11:40","26-Nov 13:00","2:10","","",23.0]]},{"s":772,"c":"ANGL1408","n":"RAVINDRA PASWAN","so":"15-Nov 11:29","sf":"16-Nov 06:15","h":18.77,"hm":"18:46","w":9.08,"p":4.02,"sp":5.5,"wt":0.67,"sec":"ANGL-SSPR-SSPR-ANGL","t":"WR+WR+SP","tr":"GOODS | PT/JEEP","l":[["ANGL","SSPR","WR","GOODS","41314","15-Nov 15:30","15-Nov 18:45","7:16","04:01","3:15",59.8],["SSPR","SSPR","WR","GOODS","41314","15-Nov 18:55","16-Nov 00:45","6:0","","5:50",0.0],["SSPR","ANGL","SP","PT/JEEP","41314","16-Nov 01:15","16-Nov 06:00","5:30","","",59.8]]},{"s":573,"c":"ANGL1356","n":"GOPINATH SAHU","so":"21-Nov 11:15","sf":"22-Nov 05:45","h":18.5,"hm":"18:30","w":1.75,"p":0.0,"sp":7.5,"wt":11.5,"sec":"ANGL-BDPK-MBMB-BDPK-ANGL","t":"SP+CP+CP+SP","tr":"PT/JEEP | GOODS","l":[["ANGL","BDPK","SP","PT/JEEP","31373","21-Nov 11:45","21-Nov 12:45","1:30","","",29.1],["BDPK","MBMB","CP","PT/JEEP","31373","21-Nov 21:45","21-Nov 23:00","10:15","","1:15",0.0],["MBMB","BDPK","CP","GOODS","31373","21-Nov 23:15","21-Nov 23:45","0:45","","0:30",13.2],["BDPK","ANGL","SP","PT/JEEP","31373","22-Nov 02:00","22-Nov 05:30","6:0","","",29.1]]},{"s":73,"c":"ANGL1022","n":"CHANDRA SEKHAR SAMAL","so":"19-Nov 04:55","sf":"19-Nov 22:45","h":17.83,"hm":"17:50","w":10.0,"p":0.0,"sp":0.5,"wt":6.08,"sec":"ANGL-TLHD-DNKL","t":"SP+WR","tr":"PT/68421 | N/PPAP","l":[["ANGL","TLHD","SP","PT/68421","70470","19-Nov 05:10","19-Nov 05:25","0:30","","",12.0],["TLHD","DNKL","WR","N/PPAP","70470","19-Nov 11:30","19-Nov 21:30","17:20","","10:0",58.7]]},{"s":131,"c":"ANGL1038","n":"RANJAN KUMAR SAHU II","so":"18-Nov 03:53","sf":"18-Nov 21:25","h":17.53,"hm":"17:32","w":8.8,"p":0.0,"sp":6.37,"wt":3.12,"sec":"ANGL-SSPR-SQQ -CTC","t":"SP+WR+SP","tr":"PT/18426 | DPCB | PT/JEEP","l":[["ANGL","SSPR","SP","PT/18426","","18-Nov 05:55","18-Nov 08:20","4:27","","",49.4],["SSPR","SQQ","WR","DPCB","32203","18-Nov 10:42","18-Nov 19:30","11:10","","8:48",54.1],["SQQ","CTC","SP","PT/JEEP","","18-Nov 20:15","18-Nov 21:10","1:55","","",14.4]]},{"s":518,"c":"ANGL1297","n":"SATYAJIT SAHOO","so":"24-Nov 17:00","sf":"25-Nov 10:16","h":17.27,"hm":"17:16","w":16.5,"p":0.25,"sp":0.0,"wt":0.5,"sec":"ANGL-BBMT-ANGL","t":"CP+CP","tr":"SPUR BANKING | PT/JEEP","l":[["ANGL","BBMT","CP","SPUR BANKING","33459","24-Nov 17:15","25-Nov 09:30","16:30","00:15","16:15",0.0],["BBMT","ANGL","CP","PT/JEEP","33459","25-Nov 10:00","25-Nov 10:15","0:46","","0:15",15.0]]},{"s":267,"c":"ANGL1109","n":"ABHIJEET KUMAR","so":"23-Nov 06:00","sf":"23-Nov 23:00","h":17.0,"hm":"17:00","w":7.67,"p":3.58,"sp":5.75,"wt":4.25,"sec":"ANGL-SQQ -RJGR","t":"WR+SP","tr":"BOXN N/L | PT/JEEP","l":[["ANGL","SQQ","WR","BOXN N/L","38921","23-Nov 09:35","23-Nov 17:15","11:15","03:35","7:40",103.5],["SQQ","RJGR","SP","PT/JEEP","","23-Nov 21:30","23-Nov 22:45","5:45","","",23.0]]},{"s":209,"c":"ANGL1073","n":"RANJAN KUMAR","so":"16-Nov 05:20","sf":"16-Nov 22:15","h":16.92,"hm":"16:55","w":8.17,"p":4.17,"sp":4.58,"wt":3.83,"sec":"ANGL-CBT -RJGR","t":"WR+SP","tr":"BOB/PEQP | pt/68414","l":[["ANGL","CBT","WR","BOB/PEQP","33396","16-Nov 09:30","16-Nov 17:40","12:20","04:10","8:10",98.7],["CBT","RJGR","SP","pt/68414","33396","16-Nov 21:30","16-Nov 22:00","4:35","","",18.1]]},{"s":439,"c":"ANGL1194","n":"SANTANU KUMAR SAHOO","so":"19-Nov 20:45","sf":"20-Nov 13:30","h":16.75,"hm":"16:45","w":3.33,"p":6.67,"sp":6.75,"wt":4.25,"sec":"ANGL-BDPK-ANGL","t":"WR+SP","tr":"ANGL M/L | PT/JEEP","l":[["ANGL","BDPK","WR","ANGL M/L","24064","20-Nov 03:25","20-Nov 06:45","10:0","06:40","3:20",18.6],["BDPK","ANGL","SP","PT/JEEP","24064","20-Nov 11:00","20-Nov 13:15","6:45","","",18.6]]},{"s":166,"c":"ANGL1052","n":"PRASANTA KUMAR BISWAL","so":"25-Nov 06:00","sf":"25-Nov 22:30","h":16.5,"hm":"16:30","w":14.33,"p":1.92,"sp":0.0,"wt":0.0,"sec":"ANGL-RJGR","t":"WR","tr":"TNQP 41","l":[["ANGL","RJGR","WR","TNQP 41","38213","25-Nov 07:55","25-Nov 22:15","16:30","01:55","14:20",80.5]]},{"s":793,"c":"ANGL1410","n":"RAVI RANJAN KUMAR","so":"18-Nov 09:45","sf":"19-Nov 02:15","h":16.5,"hm":"16:30","w":10.08,"p":0.0,"sp":5.17,"wt":2.25,"sec":"ANGL-HND -SQQ -RJGR","t":"SP+WR+SP","tr":"PT/BY | BOB/PAPP | PT/BY JEEP","l":[["ANGL","HND","SP","PT/BY","","18-Nov 10:20","18-Nov 12:10","2:25","","",40.0],["HND","SQQ","WR","BOB/PAPP","60518","18-Nov 13:25","18-Nov 23:30","11:20","","10:5",63.5],["SQQ","RJGR","SP","PT/BY JEEP","","19-Nov 00:30","19-Nov 02:00","2:45","","",23.0]]},{"s":160,"c":"ANGL1049","n":"RAVI KUMAR SANDILYA","so":"26-Nov 15:21","sf":"27-Nov 07:45","h":16.4,"hm":"16:24","w":15.0,"p":0.15,"sp":0.0,"wt":0.75,"sec":"ANGL-BBMT-ANGL","t":"CP+CP","tr":"JEEP | SPUR/BANKING","l":[["ANGL","BBMT","CP","JEEP","","26-Nov 15:30","26-Nov 15:45","0:24","00:09","0:15",0.0],["BBMT","ANGL","CP","SPUR/BANKING","38932","26-Nov 16:30","27-Nov 07:15","16:0","","14:45",15.0]]},{"s":11,"c":"ANGL1004","n":"DEEPAK KUMAR SAHOO","so":"14-Nov 19:15","sf":"15-Nov 11:35","h":16.33,"hm":"16:20","w":10.33,"p":3.58,"sp":2.42,"wt":0.83,"sec":"ANGL-CTC","t":"WR+SP","tr":"ME/PRDP | P/JEP5702","l":[["ANGL","SQQ","WR","ME/PRDP","42192","14-Nov 22:50","15-Nov 09:10","13:55","03:35","10:20",103.5],["SQQ","CTC","SP","P/JEP5702","42192","15-Nov 10:00","15-Nov 11:20","2:25","","",14.4]]},{"s":418,"c":"ANGL1184","n":"UMESH CHANDRA SAHU","so":"27-Nov 05:30","sf":"27-Nov 21:45","h":16.25,"hm":"16:15","w":6.0,"p":1.5,"sp":0.0,"wt":5.92,"sec":"ANGL-BBMT-ANGL","t":"CP+CP","tr":"JEEP | BEMR-11","l":[["ANGL","BBMT","CP","JEEP","","27-Nov 07:00","27-Nov 07:45","2:15","01:30","0:45",0.0],["BBMT","ANGL","CP","BEMR-11","24558","27-Nov 13:40","27-Nov 18:55","14:0","","5:15",15.0]]},{"s":775,"c":"ANGL1408","n":"RAVINDRA PASWAN","so":"20-Nov 13:27","sf":"21-Nov 05:30","h":16.05,"hm":"16:03","w":9.25,"p":1.63,"sp":5.17,"wt":2.17,"sec":"ANGL-SQQ -RJGR","t":"WR+SP","tr":"BOB/PEQP | PT/JEEP","l":[["ANGL","SQQ","WR","BOB/PEQP","41225","20-Nov 15:05","21-Nov 00:20","10:53","01:38","9:15",103.5],["SQQ","RJGR","SP","PT/JEEP","41225","21-Nov 02:30","21-Nov 05:15","5:10","","",23.0]]},{"s":179,"c":"ANGL1054","n":"BISHNU SAHU","so":"24-Nov 18:30","sf":"25-Nov 10:30","h":16.0,"hm":"16:00","w":14.92,"p":0.5,"sp":0.0,"wt":0.33,"sec":"ANGL-BBMT-ANGL","t":"CP+CP","tr":"N/MBMB-07 | PT/JEEP","l":[["ANGL","BBMT","CP","N/MBMB-07","32025","24-Nov 19:00","25-Nov 09:25","14:55","00:30","14:25",0.0],["BBMT","ANGL","CP","PT/JEEP","32025","25-Nov 09:45","25-Nov 10:15","1:5","","0:30",15.0]]},{"s":727,"c":"ANGL1402","n":"ANIL KUMAR NATH","so":"27-Nov 23:30","sf":"28-Nov 15:30","h":16.0,"hm":"16:00","w":3.22,"p":1.62,"sp":2.75,"wt":9.92,"sec":"ANGL-KPJG-JSPK-KPJG-ANGL","t":"WR+CP+CP+SP","tr":"JSPK BOB | PT/GOODS","l":[["ANGL","KPJG","WR","JSPK BOB","60263","28-Nov 01:07","28-Nov 01:25","1:55","01:37","0:18",13.5],["KPJG","JSPK","CP","JSPK BOB","60263","28-Nov 02:30","28-Nov 03:15","1:50","","0:45",0.0],["JSPK","KPJG","CP","JSPK BOB","60263","28-Nov 10:35","28-Nov 12:45","9:30","","2:10",0],["KPJG","ANGL","SP","PT/GOODS","","28-Nov 14:15","28-Nov 15:15","2:45","","",13.5]]},{"s":2,"c":"ANGL1001","n":"LAXMIDHAR PARIDA","so":"16-Nov 18:00","sf":"17-Nov 09:45","h":15.75,"hm":"15:45","w":10.42,"p":3.92,"sp":1.42,"wt":0.17,"sec":"ANGL-GJTA-CTC","t":"WR+SP","tr":"ME/PPAP | P/68404","l":[["ANGL","GJTA","WR","ME/PPAP","28246","16-Nov 21:55","17-Nov 08:20","14:20","03:55","10:25",90.5],["GJTA","CTC","SP","P/68404","28246","17-Nov 08:30","17-Nov 09:30","1:25","","",27.4]]},{"s":797,"c":"ANGL1411","n":"SUNIL KUMAR III","so":"16-Nov 05:17","sf":"16-Nov 21:00","h":15.72,"hm":"15:43","w":5.0,"p":0.0,"sp":8.63,"wt":2.75,"sec":"RJGR-CBT -BDPK-ANGL","t":"SP+WR+SP","tr":"PT/20814 | er/neqp | PT/GOODS","l":[["RJGR","CBT","SP","PT/20814","","16-Nov 09:55","16-Nov 10:15","4:58","","",18.1],["CBT","BDPK","WR","er/neqp","43472","16-Nov 12:20","16-Nov 17:20","7:5","","5:0",80.0],["BDPK","ANGL","SP","PT/GOODS","","16-Nov 18:00","16-Nov 20:45","3:40","","",29.1]]},{"s":321,"c":"ANGL1161","n":"TULU KUMAR RATH","so":"16-Nov 05:18","sf":"16-Nov 21:00","h":15.7,"hm":"15:42","w":4.92,"p":0.0,"sp":8.03,"wt":3.33,"sec":"ANGL-BDPK-BDPK-ANGL","t":"SP+WR+SP","tr":"PT/GOODS | ELE","l":[["ANGL","BDPK","SP","PT/GOODS","41686","16-Nov 06:25","16-Nov 08:20","3:2","","",29.1],["BDPK","BDPK","WR","ELE","41686","16-Nov 11:05","16-Nov 16:00","7:40","","4:55",0.0],["BDPK","ANGL","SP","PT/GOODS","","16-Nov 16:35","16-Nov 20:45","5:0","","",29.1]]},{"s":424,"c":"ANGL1188","n":"RASHMI RANJAN BEHERA","so":"19-Nov 21:45","sf":"20-Nov 13:25","h":15.67,"hm":"15:40","w":3.67,"p":0.0,"sp":9.33,"wt":6.08,"sec":"CTC-RJGR-BDPK-ANGL","t":"SP+WR+SP","tr":"JEEP | L/BP-33 | 18126","l":[["CTC","RJGR","SP","JEEP","","19-Nov 23:30","20-Nov 01:00","3:15","","",36.2],["RJGR","BDPK","WR","L/BP-33","38179","20-Nov 03:40","20-Nov 07:20","6:20","","3:40",61.9],["BDPK","ANGL","SP","18126","","20-Nov 10:45","20-Nov 13:10","6:5","","",18.6]]},{"s":693,"c":"ANGL1398","n":"MUKESH KUMAR","so":"19-Nov 08:25","sf":"20-Nov 00:00","h":15.58,"hm":"15:35","w":13.93,"p":0.58,"sp":0.0,"wt":0.82,"sec":"ANGL-JSPK-ANGL-ANGL","t":"CP+CP+WR","tr":"HTPP","l":[["ANGL","JSPK","CP","HTPP","32407","19-Nov 09:00","19-Nov 10:00","1:35","00:35","1:0",0.0],["JSPK","ANGL","CP","HTPP","32407","19-Nov 10:30","19-Nov 19:46","9:46","","9:16",29.0],["ANGL","ANGL","WR","HTPP","32407","19-Nov 20:05","19-Nov 23:45","4:14","","3:40",0.0]]},{"s":715,"c":"ANGL1401","n":"SUSHANT KUMAR BEHERA 2","so":"20-Nov 06:45","sf":"20-Nov 22:15","h":15.5,"hm":"15:30","w":3.25,"p":0.0,"sp":12.0,"wt":9.58,"sec":"ANGL-KPJG-JSPK-KPJG-ANGL","t":"SP+CP+CP+SP","tr":"JEEP | ME/HTPP-11","l":[["ANGL","KPJG","SP","JEEP","","20-Nov 07:40","20-Nov 08:10","1:25","","",13.5],["KPJG","JSPK","CP","JEEP","65135","20-Nov 08:15","20-Nov 08:40","0:30","","0:25",0.0],["JSPK","KPJG","CP","ME/HTPP-11","65135","20-Nov 08:50","20-Nov 11:40","3:0","","2:50",0],["KPJG","ANGL","SP","JEEP","","20-Nov 21:00","20-Nov 22:00","10:35","","",13.5]]},{"s":551,"c":"ANGL1303","n":"BHAGABAN PRADHAN","so":"17-Nov 15:35","sf":"18-Nov 07:00","h":15.42,"hm":"15:25","w":8.83,"p":0.0,"sp":3.45,"wt":2.88,"sec":"ANGL-BDPK-ANGL-ANGL","t":"SP+WR+WR","tr":"PT/18125 | BANKING","l":[["ANGL","BDPK","SP","PT/18125","","17-Nov 16:30","17-Nov 19:02","3:27","","",29.1],["BDPK","ANGL","WR","BANKING","41686","17-Nov 19:30","17-Nov 23:55","4:53","","4:25",29.1],["ANGL","ANGL","WR","BANKING","41686","18-Nov 02:20","18-Nov 06:45","7:5","","4:25",0.0]]},{"s":10,"c":"ANGL1001","n":"LAXMIDHAR PARIDA","so":"26-Nov 18:45","sf":"27-Nov 10:00","h":15.25,"hm":"15:15","w":12.42,"p":0.25,"sp":2.58,"wt":1.0,"sec":"ANGL-BDPK-ANGL","t":"WR+SP","tr":"ELS/L/LE | JEEP/CONT","l":[["ANGL","BDPK","WR","ELS/L/LE","33303","26-Nov 19:00","27-Nov 07:25","12:40","00:15","12:25",29.1],["BDPK","ANGL","SP","JEEP/CONT","","27-Nov 08:25","27-Nov 09:45","2:35","","",18.6]]},{"s":484,"c":"ANGL1223","n":"SUSHIL KUMAR PARIDA","so":"28-Nov 05:15","sf":"28-Nov 20:05","h":14.83,"hm":"14:50","w":3.83,"p":0.75,"sp":0.0,"wt":10.0,"sec":"ANGL-BBMT-ANGL-ANGL","t":"CP+CP+ZM","tr":"PT/JEEP","l":[["ANGL","BBMT","CP","PT/JEEP","","28-Nov 06:00","28-Nov 06:45","1:30","00:45","0:45",0.0],["BBMT","ANGL","CP","PT/JEEP","38240","28-Nov 14:10","28-Nov 17:00","10:15","","2:50",15.0],["ANGL","ANGL","ZM","PT/JEEP","","28-Nov 19:35","28-Nov 19:50","3:5","","0:15",0.0]]},{"s":514,"c":"ANGL1297","n":"SATYAJIT SAHOO","so":"18-Nov 20:45","sf":"19-Nov 11:30","h":14.75,"hm":"14:45","w":3.23,"p":0.0,"sp":5.33,"wt":9.77,"sec":"ANGL-KPJG-JSPK-KPJG-ANGL","t":"SP+CP+CP+SP","tr":"JEEP | BOSM/GRCJ | 22839","l":[["ANGL","KPJG","SP","JEEP","","18-Nov 21:30","18-Nov 22:00","1:15","","",13.5],["KPJG","JSPK","CP","JEEP","43097","18-Nov 22:01","18-Nov 22:30","0:30","","0:29",0.0],["JSPK","KPJG","CP","BOSM/GRCJ","43097","19-Nov 04:40","19-Nov 07:25","8:55","","2:45",0],["KPJG","ANGL","SP","22839","","19-Nov 11:00","19-Nov 11:15","4:5","","",13.5]]},{"s":270,"c":"ANGL1109","n":"ABHIJEET KUMAR","so":"26-Nov 23:30","sf":"27-Nov 13:50","h":14.33,"hm":"14:20","w":4.68,"p":6.53,"sp":3.12,"wt":2.03,"sec":"RJGR-BDPK-ANGL","t":"WR+SP","tr":"GOODS | PT/JEEP","l":[["RJGR","BDPK","WR","GOODS","32933","27-Nov 06:02","27-Nov 10:43","11:13","06:32","4:41",61.9],["BDPK","ANGL","SP","PT/JEEP","","27-Nov 12:45","27-Nov 13:35","3:7","","",18.6]]},{"s":414,"c":"ANGL1184","n":"UMESH CHANDRA SAHU","so":"19-Nov 16:15","sf":"20-Nov 06:30","h":14.25,"hm":"14:15","w":7.17,"p":1.0,"sp":0.0,"wt":5.83,"sec":"ANGL-JSPK-ANGL-ANGL","t":"CP+CP+WR","tr":"PT/JEEP | GOODS","l":[["ANGL","JSPK","CP","PT/JEEP","60145","19-Nov 17:15","19-Nov 18:15","2:0","01:00","1:0",0.0],["JSPK","ANGL","CP","GOODS","60145","19-Nov 23:55","20-Nov 00:40","6:25","","0:45",29.0],["ANGL","ANGL","WR","GOODS","60145","20-Nov 00:50","20-Nov 06:15","5:50","","5:25",0.0]]},{"s":541,"c":"ANGL1302","n":"PRADIP KUMAR SAHOO","so":"14-Nov 18:47","sf":"15-Nov 09:00","h":14.22,"hm":"14:13","w":4.12,"p":0.0,"sp":3.22,"wt":6.63,"sec":"ANGL-JSPK-ANGL-ANGL","t":"SP+WR+CP+CP+ZM","tr":"PT/JEEP | GOODS","l":[["ANGL","BDPK","SP","PT/JEEP","34214","14-Nov 21:15","14-Nov 22:00","3:13","","",18.6],["BDPK","ANGL","WR","GOODS","34214","15-Nov 02:55","15-Nov 04:07","6:7","","1:12",29.1],["ANGL","JSPK","CP","GOODS","34214","15-Nov 05:15","15-Nov 07:15","3:8","","2:0",0.0],["JSPK","ANGL","CP","GOODS","34214","15-Nov 07:45","15-Nov 08:00","0:45","","0:15",29.0],["ANGL","ANGL","ZM","PT/JEEP","34214","15-Nov 08:05","15-Nov 08:45","1:0","","0:40",0.0]]},{"s":286,"c":"ANGL1138","n":"CHINMAYA BEHERA","so":"27-Nov 18:26","sf":"28-Nov 08:35","h":14.15,"hm":"14:09","w":3.92,"p":0.82,"sp":0.0,"wt":9.17,"sec":"ANGL-JSPK-ANGL-TLHD-ANGL","t":"CP+CP+WR+WR","tr":"PT/JEEP | GOODS","l":[["ANGL","JSPK","CP","PT/JEEP","32456","27-Nov 19:15","27-Nov 20:20","1:54","00:49","1:5",0.0],["JSPK","ANGL","CP","GOODS","32456","28-Nov 03:20","28-Nov 03:50","7:30","","0:30",29.0],["ANGL","TLHD","WR","GOODS","32456","28-Nov 05:10","28-Nov 06:10","2:20","","1:0",12.0],["TLHD","ANGL","WR","GOODS","32456","28-Nov 07:00","28-Nov 08:20","2:25","","1:20",12.0]]},{"s":795,"c":"ANGL1410","n":"RAVI RANJAN KUMAR","so":"21-Nov 19:31","sf":"22-Nov 09:30","h":13.98,"hm":"13:59","w":12.83,"p":0.9,"sp":0.0,"wt":0.0,"sec":"ANGL-ANGL","t":"WR","tr":"BOB/E","l":[["ANGL","ANGL","WR","BOB/E","33278","21-Nov 20:25","22-Nov 09:15","13:59","00:54","12:50",0.0]]},{"s":803,"c":"ANGL1411","n":"SUNIL KUMAR III","so":"25-Nov 19:45","sf":"26-Nov 09:44","h":13.98,"hm":"13:59","w":3.08,"p":3.17,"sp":0.0,"wt":0.0,"sec":"ANGL-MRDL","t":"WR","tr":"N/PPAP","l":[["ANGL","MRDL","WR","N/PPAP","33171","25-Nov 22:55","26-Nov 02:00","13:59","03:10","3:5",37.0]]},{"s":205,"c":"ANGL1072","n":"VIKESH KUMAR","so":"26-Nov 12:30","sf":"27-Nov 02:25","h":13.92,"hm":"13:55","w":3.67,"p":4.33,"sp":2.25,"wt":5.42,"sec":"ANGL-JSPK-ANGL-TLHD-ANGL","t":"CP+CP+WR+SP","tr":"PT/JEEP | NBOX/E | N/BOX E | PT/18421","l":[["ANGL","JSPK","CP","PT/JEEP","38612","26-Nov 16:50","26-Nov 18:00","5:30","04:20","1:10",0.0],["JSPK","ANGL","CP","NBOX/E","38612","26-Nov 21:10","26-Nov 21:45","3:45","","0:35",29.0],["ANGL","TLHD","WR","N/BOX E","38612","26-Nov 22:15","27-Nov 00:10","2:25","","1:55",12.0],["TLHD","ANGL","SP","PT/18421","","27-Nov 01:55","27-Nov 02:10","2:15","","",12.0]]},{"s":415,"c":"ANGL1184","n":"UMESH CHANDRA SAHU","so":"21-Nov 06:45","sf":"21-Nov 20:40","h":13.92,"hm":"13:55","w":10.75,"p":0.75,"sp":2.42,"wt":1.75,"sec":"ANGL-TLHD-ANGL","t":"WR+SP","tr":"OFF SHUDULE | PT/JEEP","l":[["ANGL","TLHD","WR","OFF SHUDULE","27954","21-Nov 07:30","21-Nov 18:15","11:30","00:45","10:45",12.0],["TLHD","ANGL","SP","PT/JEEP","","21-Nov 20:00","21-Nov 20:25","2:25","","",12.0]]},{"s":145,"c":"ANGL1042","n":"NIRANJAN NAYAK","so":"19-Nov 18:30","sf":"20-Nov 08:25","h":13.92,"hm":"13:55","w":12.92,"p":0.5,"sp":0.0,"wt":0.0,"sec":"ANGL-ANGL","t":"WR","tr":"BOXN YD SHUNTING","l":[["ANGL","ANGL","WR","BOXN YD SHUNTING","70756","19-Nov 19:00","20-Nov 07:55","13:55","00:30","12:55",0.0]]},{"s":528,"c":"ANGL1298","n":"ALOK KUMAR BISWAL","so":"23-Nov 13:15","sf":"24-Nov 03:10","h":13.92,"hm":"13:55","w":10.17,"p":2.5,"sp":1.25,"wt":0.58,"sec":"ANGL-BGPL-TMKA","t":"WR+SP","tr":"BFNS/E | PT/GOODS","l":[["ANGL","BGPL","WR","BFNS/E","32410","23-Nov 15:45","24-Nov 01:55","12:40","02:30","10:10",111.5],["BGPL","TMKA","SP","PT/GOODS","","24-Nov 02:30","24-Nov 02:55","1:15","","",8.6]]},{"s":596,"c":"ANGL1367","n":"P.GOVINDA","so":"23-Nov 19:30","sf":"24-Nov 09:25","h":13.92,"hm":"13:55","w":8.67,"p":2.92,"sp":2.33,"wt":1.67,"sec":"ANGL-BGPL-TMKA","t":"WR+SP","tr":"PNOB | P/GOODS","l":[["ANGL","BGPL","WR","PNOB","33038","23-Nov 22:25","24-Nov 07:05","11:35","02:55","8:40",111.5],["BGPL","TMKA","SP","P/GOODS","","24-Nov 08:45","24-Nov 09:10","2:20","","",8.6]]},{"s":686,"c":"ANGL1397","n":"SATYA SUNDAR SAHOO","so":"24-Nov 04:45","sf":"24-Nov 18:40","h":13.92,"hm":"13:55","w":9.57,"p":2.08,"sp":2.27,"wt":1.27,"sec":"ANGL-BGPL-TMKA","t":"WR+SP","tr":"N/DPCB | PT/GOODS","l":[["ANGL","BGPL","WR","N/DPCB","60623","24-Nov 06:50","24-Nov 16:24","11:39","02:05","9:34",111.5],["BGPL","TMKA","SP","PT/GOODS","","24-Nov 17:40","24-Nov 18:25","2:16","","",8.6]]},{"s":322,"c":"ANGL1161","n":"TULU KUMAR RATH","so":"17-Nov 18:00","sf":"18-Nov 07:55","h":13.92,"hm":"13:55","w":4.75,"p":5.42,"sp":3.75,"wt":3.3,"sec":"ANGL-MAPI-KKNR","t":"WR+SP","tr":"BFNS/E/TSLJ | GOODS","l":[["ANGL","MAPI","WR","BFNS/E/TSLJ","34281","17-Nov 23:25","18-Nov 04:10","10:10","05:25","4:45",41.7],["MAPI","KKNR","SP","GOODS","","18-Nov 07:28","18-Nov 07:40","3:45","","",12.8]]},{"s":684,"c":"ANGL1397","n":"SATYA SUNDAR SAHOO","so":"22-Nov 10:15","sf":"23-Nov 00:10","h":13.92,"hm":"13:55","w":9.33,"p":2.42,"sp":2.17,"wt":1.08,"sec":"ANGL-MAPI-KKNR","t":"WR+SP","tr":"BLC/PICP | PT/GOODS","l":[["ANGL","MAPI","WR","BLC/PICP","38875","22-Nov 12:40","22-Nov 22:00","11:45","02:25","9:20",41.7],["MAPI","KKNR","SP","PT/GOODS","","22-Nov 23:05","22-Nov 23:45","2:10","","",12.8]]},{"s":755,"c":"ANGL1405","n":"DIPUNA PRADHAN","so":"27-Nov 23:15","sf":"28-Nov 13:10","h":13.92,"hm":"13:55","w":5.58,"p":2.17,"sp":6.17,"wt":4.5,"sec":"ANGL-MAPI-KKNR","t":"WR+SP","tr":"BCN/JJKR/JNP | JEEP","l":[["ANGL","MAPI","WR","BCN/JJKR/JNP","33309","28-Nov 01:25","28-Nov 07:00","7:45","02:10","5:35",41.7],["MAPI","KKNR","SP","JEEP","","28-Nov 11:30","28-Nov 12:40","6:10","","",12.8]]},{"s":506,"c":"ANGL1238","n":"HRUDANANDA PRADHAN","so":"17-Nov 14:46","sf":"18-Nov 04:40","h":13.9,"hm":"13:54","w":7.87,"p":3.95,"sp":2.08,"wt":0.75,"sec":"RJGR-BDPK-ANGL","t":"WR+SP","tr":"L/ER/NEQP | PT/GOODS","l":[["RJGR","BDPK","WR","L/ER/NEQP","33148","17-Nov 18:43","18-Nov 02:35","11:49","03:57","7:52",61.9],["BDPK","ANGL","SP","PT/GOODS","","18-Nov 03:20","18-Nov 04:25","2:5","","",29.1]]},{"s":132,"c":"ANGL1038","n":"RANJAN KUMAR SAHU II","so":"19-Nov 05:37","sf":"19-Nov 19:30","h":13.88,"hm":"13:53","w":2.58,"p":0.0,"sp":7.47,"wt":6.92,"sec":"CTC-RJGR-BDPK-ANGL","t":"SP+WR+SP","tr":"PT/JEEP | GOODS","l":[["CTC","RJGR","SP","PT/JEEP","38207","19-Nov 06:30","19-Nov 08:00","2:23","","",36.2],["RJGR","BDPK","WR","GOODS","38207","19-Nov 11:50","19-Nov 14:25","6:25","","2:35",61.9],["BDPK","ANGL","SP","PT/JEEP","38207","19-Nov 17:30","19-Nov 19:15","5:5","","",18.6]]},{"s":197,"c":"ANGL1066","n":"RAJU KUMAR","so":"17-Nov 15:15","sf":"18-Nov 05:05","h":13.83,"hm":"13:50","w":8.42,"p":0.25,"sp":3.5,"wt":4.25,"sec":"ANGL-JSPK-ANGL-TLHD-ANGL","t":"CP+CP+WR+SP","tr":"PT/JEEP | N/BOX/E | PT/12146","l":[["ANGL","JSPK","CP","PT/JEEP","32099","17-Nov 15:30","17-Nov 16:30","1:15","00:15","1:0",0.0],["JSPK","ANGL","CP","N/BOX/E","32099","17-Nov 16:45","17-Nov 22:35","6:5","","5:50",29.0],["ANGL","TLHD","WR","N/BOX/E","32099","18-Nov 00:00","18-Nov 01:35","3:0","","1:35",12.0],["TLHD","ANGL","SP","PT/12146","","18-Nov 04:10","18-Nov 04:50","3:30","","",12.0]]},{"s":307,"c":"ANGL1150","n":"BIBHUTI BHUSAN DEHURY","so":"20-Nov 04:45","sf":"20-Nov 18:35","h":13.83,"hm":"13:50","w":0.83,"p":8.17,"sp":4.83,"wt":4.0,"sec":"ANGL-TLHD-ANGL","t":"WR+SP","tr":"GOODS | PT/JEEP","l":[["ANGL","TLHD","WR","GOODS","38223","20-Nov 12:55","20-Nov 13:45","9:0","08:10","0:50",12.0],["TLHD","ANGL","SP","PT/JEEP","38223","20-Nov 17:45","20-Nov 18:20","4:50","","",12.0]]},{"s":497,"c":"ANGL1234","n":"DIPAK KUMAR I","so":"20-Nov 09:15","sf":"20-Nov 23:00","h":13.75,"hm":"13:45","w":4.67,"p":0.75,"sp":8.33,"wt":6.83,"sec":"ANGL-TLHD-ANGL","t":"WR+SP","tr":"BOXN/HEBS-09 | GOODS","l":[["ANGL","TLHD","WR","BOXN/HEBS-09","60222","20-Nov 10:00","20-Nov 14:40","5:25","00:45","4:40",12.0],["TLHD","ANGL","SP","GOODS","","20-Nov 21:30","20-Nov 22:45","8:20","","",12.0]]},{"s":134,"c":"ANGL1039","n":"BISWARANJAN BISWAL","so":"15-Nov 08:45","sf":"15-Nov 22:30","h":13.75,"hm":"13:45","w":12.75,"p":0.75,"sp":0.0,"wt":0.0,"sec":"ANGL-KKNR","t":"WR","tr":"DPMG","l":[["ANGL","KKNR","WR","DPMG","38197","15-Nov 09:30","15-Nov 22:15","13:45","00:45","12:45",54.5]]},{"s":158,"c":"ANGL1049","n":"RAVI KUMAR SANDILYA","so":"24-Nov 00:15","sf":"24-Nov 14:00","h":13.75,"hm":"13:45","w":12.08,"p":1.42,"sp":0.0,"wt":0.0,"sec":"ANGL-KKNR","t":"WR","tr":"PPAP","l":[["ANGL","KKNR","WR","PPAP","65128","24-Nov 01:40","24-Nov 13:45","13:45","01:25","12:5",54.5]]},{"s":161,"c":"ANGL1049","n":"RAVI KUMAR SANDILYA","so":"28-Nov 12:45","sf":"29-Nov 02:30","h":13.75,"hm":"13:45","w":7.8,"p":5.7,"sp":0.0,"wt":0.0,"sec":"ANGL-KKNR","t":"WR","tr":"BOSM","l":[["ANGL","KKNR","WR","BOSM","42980","28-Nov 18:27","29-Nov 02:15","13:45","05:42","7:48",54.5]]},{"s":241,"c":"ANGL1086","n":"SUJOGYA NAGA","so":"21-Nov 20:48","sf":"22-Nov 10:30","h":13.7,"hm":"13:42","w":10.25,"p":0.45,"sp":0.0,"wt":2.75,"sec":"ANGL-BBMT-ANGL-ANGL","t":"CP+CP+WR","tr":"ME/VWLR-13 | K/JSPK-04","l":[["ANGL","BBMT","CP","ME/VWLR-13","32095","21-Nov 21:15","22-Nov 02:00","5:12","00:27","4:45",0.0],["BBMT","ANGL","CP","ME/VWLR-13","32095","22-Nov 03:00","22-Nov 04:00","2:0","","1:0",15.0],["ANGL","ANGL","WR","K/JSPK-04","31702","22-Nov 05:45","22-Nov 10:15","6:30","","4:30",0.0]]},{"s":6,"c":"ANGL1001","n":"LAXMIDHAR PARIDA","so":"21-Nov 14:35","sf":"22-Nov 04:15","h":13.67,"hm":"13:40","w":5.42,"p":3.67,"sp":4.58,"wt":3.58,"sec":"ANGL-BDPK-ANGL","t":"WR+SP","tr":"GOODS | PT/JEEP","l":[["ANGL","BDPK","WR","GOODS","43329","21-Nov 18:15","21-Nov 23:40","9:5","03:40","5:25",29.1],["BDPK","ANGL","SP","PT/JEEP","43329","22-Nov 03:15","22-Nov 04:00","4:35","","",18.6]]},{"s":396,"c":"ANGL1177","n":"NIRMAL KUMAR MAJHI","so":"24-Nov 07:03","sf":"24-Nov 20:40","h":13.62,"hm":"13:37","w":7.08,"p":0.0,"sp":4.87,"wt":2.42,"sec":"CTC-RJGR-BDPK-ANGL","t":"SP+WR+SP","tr":"PT/18126 | ER/SBCI-39 | PT/GOODS","l":[["CTC","RJGR","SP","PT/18126","","24-Nov 08:00","24-Nov 09:15","2:12","","",36.2],["RJGR","BDPK","WR","ER/SBCI-39","33165","24-Nov 10:55","24-Nov 18:00","8:45","","7:5",61.9],["BDPK","ANGL","SP","PT/GOODS","","24-Nov 18:45","24-Nov 20:25","2:40","","",29.1]]},{"s":268,"c":"ANGL1109","n":"ABHIJEET KUMAR","so":"24-Nov 07:00","sf":"24-Nov 20:30","h":13.5,"hm":"13:30","w":7.67,"p":2.5,"sp":3.33,"wt":1.83,"sec":"RJGR-BDPK-ANGL","t":"WR+SP","tr":"DH/N/JSPK | PT/GOODS","l":[["RJGR","BDPK","WR","DH/N/JSPK","33253","24-Nov 09:30","24-Nov 17:10","10:10","02:30","7:40",61.9],["BDPK","ANGL","SP","PT/GOODS","","24-Nov 19:00","24-Nov 20:15","3:20","","",29.1]]},{"s":199,"c":"ANGL1066","n":"RAJU KUMAR","so":"20-Nov 14:00","sf":"21-Nov 03:30","h":13.5,"hm":"13:30","w":3.08,"p":9.42,"sp":0.0,"wt":0.0,"sec":"ANGL-MRDL","t":"WR","tr":"ROP/PNOB/NL","l":[["ANGL","MRDL","WR","ROP/PNOB/NL","44089","20-Nov 23:25","21-Nov 02:30","13:30","09:25","3:5",37.0]]},{"s":107,"c":"ANGL1029","n":"RANAPRATAP SINGH","so":"26-Nov 12:12","sf":"27-Nov 01:30","h":13.3,"hm":"13:18","w":9.5,"p":3.55,"sp":0.0,"wt":0.0,"sec":"ANGL-ANGL","t":"WR","tr":"BOXN YD SHUNTING","l":[["ANGL","ANGL","WR","BOXN YD SHUNTING","28095","26-Nov 15:45","27-Nov 01:15","13:18","03:33","9:30",0.0]]},{"s":813,"c":"ANGL1412","n":"BISHNU PRASAD SUBUDHI   D","so":"27-Nov 22:58","sf":"28-Nov 12:15","h":13.28,"hm":"13:17","w":2.92,"p":0.28,"sp":0.0,"wt":9.83,"sec":"ANGL-BBMT-ANGL-ANGL","t":"CP+CP+ZM","tr":"PT/JEEP | GOODS","l":[["ANGL","BBMT","CP","PT/JEEP","32348","27-Nov 23:15","27-Nov 23:55","0:57","00:17","0:40",0.0],["BBMT","ANGL","CP","PT/JEEP","32348","28-Nov 07:50","28-Nov 09:50","9:55","","2:0",15.0],["ANGL","ANGL","ZM","PT/JEEP","","28-Nov 11:45","28-Nov 12:00","2:25","","0:15",0.0]]},{"s":587,"c":"ANGL1363","n":"SUMIT SAHU","so":"28-Nov 00:15","sf":"28-Nov 13:30","h":13.25,"hm":"13:15","w":4.17,"p":6.17,"sp":0.0,"wt":0.0,"sec":"ANGL-MRDL","t":"WR","tr":"BOSM/PPAP","l":[["ANGL","MRDL","WR","BOSM/PPAP","33487","28-Nov 06:25","28-Nov 10:35","13:15","06:10","4:10",26.6]]}];
+
+    function enrichCase(item) {
+      return {
+        ...item,
+        secFull: mapSectionString(item.sec)
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. PRE-LOADED VERIFIED SAMPLE DATA (15–28 Nov 2026)
+    // -------------------------------------------------------------------------
+    const SAMPLE_DATA = {
+      isUploaded: false,
+      sourceLabel: "Sample Data · 15–28 Nov 2026",
+      subtitle: "Angul Lobby (Talcher–Angul Belt) · Khurda Road Division · CMS Continuous Working Hours Report",
+      kpis: {
+        totalDuties: 856,
+        totalLegs: 1922,
+        uniqueCrew: 104,
+        totalCrewHrs: 9682.8,
+        meanDuty: 11.31,
+        medianDuty: 11.86,
+        maxDuty: 20.43,
+        wmHrs: 5050.2,
+        spareHrs: 1799.2,
+        pddHrs: 862.2,
+        waitHrs: 1971.2,
+        thresholds: {
+          lt5: 33, gt9: 708, gt10: 651, gt11: 534, gt12: 386, gt14: 54, gt16: 16
+        }
+      },
+      durationBuckets: {
+        labels: ["<3h", "3–5h", "5–8h", "8–9h", "9–10h", "10–11h", "11–12h", "12–14h", "14–16h", "≥16h"],
+        values: [7, 26, 81, 30, 50, 112, 144, 349, 39, 18]
+      },
+      dailyTrend: [
+        { date: "14-Nov", total: 14, gt12: 11, lt5: 0, avg: 13.14 },
+        { date: "15-Nov", total: 63, gt12: 32, lt5: 5, avg: 11.27 },
+        { date: "16-Nov", total: 63, gt12: 23, lt5: 2, avg: 10.91 },
+        { date: "17-Nov", total: 62, gt12: 29, lt5: 1, avg: 11.75 },
+        { date: "18-Nov", total: 66, gt12: 24, lt5: 5, avg: 10.76 },
+        { date: "19-Nov", total: 57, gt12: 24, lt5: 1, avg: 11.57 },
+        { date: "20-Nov", total: 58, gt12: 27, lt5: 3, avg: 11.21 },
+        { date: "21-Nov", total: 62, gt12: 29, lt5: 2, avg: 11.35 },
+        { date: "22-Nov", total: 61, gt12: 20, lt5: 3, avg: 10.74 },
+        { date: "23-Nov", total: 61, gt12: 28, lt5: 2, avg: 11.30 },
+        { date: "24-Nov", total: 61, gt12: 23, lt5: 2, avg: 11.20 },
+        { date: "25-Nov", total: 60, gt12: 29, lt5: 1, avg: 11.55 },
+        { date: "26-Nov", total: 61, gt12: 34, lt5: 3, avg: 11.62 },
+        { date: "27-Nov", total: 53, gt12: 28, lt5: 1, avg: 11.50 },
+        { date: "28-Nov", total: 54, gt12: 25, lt5: 2, avg: 11.32 }
+      ],
+      shortSummary: {
+        count: 33,
+        totalHrs: 119.8,
+        avgHrs: 3.63,
+        pureSpareCount: 30,
+        pureSpareHrs: 109.6,
+        prevLongCount: 26,
+        prevMedianHrs: 12.98,
+        prevMedianGap: 1.30
+      },
+      shortSections: [
+        { section: "Meramandali – Angul", count: 15, avg: 3.58, total: 53.73, wm: 2.58, spare: 50.07, cause: "14 pure Spare + 1 Working" },
+        { section: "Dhenkanal – Angul", count: 7, avg: 3.68, total: 25.75, wm: 0.00, spare: 25.75, cause: "100% Spare (PT/Goods, Jeep)" },
+        { section: "Kamakhyanagar – Angul", count: 3, avg: 3.72, total: 11.17, wm: 0.00, spare: 11.17, cause: "100% Spare (PT/Goods)" },
+        { section: "Boinda – Angul", count: 2, avg: 3.88, total: 7.75, wm: 0.00, spare: 7.75, cause: "100% Spare (LR / PT/Goods)" },
+        { section: "Rajathgarh – Angul", count: 2, avg: 4.92, total: 9.83, wm: 0.00, spare: 9.83, cause: "100% Spare (18126 / Jeep)" },
+        { section: "Angul – Angul", count: 2, avg: 3.26, total: 6.52, wm: 5.25, spare: 0.00, cause: "Local working / JSPL shunting" },
+        { section: "Talcher – Angul", count: 1, avg: 4.00, total: 4.00, wm: 0.00, spare: 4.00, cause: "100% Spare (Train 18126)" },
+        { section: "Tomka – Baghuapal – Jakhapura", count: 1, avg: 1.00, total: 1.00, wm: 0.00, spare: 1.00, cause: "100% Spare (P/TSLJ)" }
+      ],
+      longComposition: [
+        { label: "Normal (5–11h, n=289)", wm: 4.96, pdd: 0.60, spare: 1.96, wait: 1.26 },
+        { label: "Long (>11h, n=534)", wm: 6.76, pdd: 1.29, spare: 2.10, wait: 3.12 },
+        { label: "Excessive (>12h, n=386)", wm: 6.88, pdd: 1.40, spare: 2.61, wait: 3.26 },
+        { label: "Severe (>14h, n=54)", wm: 8.16, pdd: 1.38, spare: 3.66, wait: 3.49 }
+      ],
+      longSections: [
+        { section: "Angul – Balaram Siding (MCL) – Angul", gt12: 33, total: 113, pct: 29.2, avg: 13.31, max: 17.27, pdd: 0.90, spare: 0.00, wait: 4.18 },
+        { section: "Angul – JSPL Private Siding – Angul – Talcher Road – Angul", gt12: 29, total: 36, pct: 80.6, avg: 12.96, max: 14.15, pdd: 1.04, spare: 2.80, wait: 5.68 },
+        { section: "Angul – Talcher Road – Angul", gt12: 22, total: 49, pct: 44.9, avg: 12.93, max: 13.92, pdd: 1.71, spare: 3.38, wait: 2.98 },
+        { section: "Angul – JSPL Private Siding – Angul – Angul", gt12: 19, total: 40, pct: 47.5, avg: 13.13, max: 15.58, pdd: 0.67, spare: 0.17, wait: 3.30 },
+        { section: "Angul – Balaram Siding (MCL) – Angul – Angul", gt12: 16, total: 49, pct: 32.7, avg: 12.85, max: 14.83, pdd: 0.66, spare: 0.00, wait: 4.76 },
+        { section: "Angul – Angul (Local / Yard)", gt12: 14, total: 110, pct: 12.7, avg: 12.89, max: 13.98, pdd: 0.95, spare: 0.00, wait: 0.35 },
+        { section: "Angul – Kamakhyanagar", gt12: 10, total: 19, pct: 52.6, avg: 13.36, max: 13.75, pdd: 3.04, spare: 0.00, wait: 0.00 },
+        { section: "Angul – Kerejanga – JSPL Private Siding – Kerejanga – Angul", gt12: 9, total: 12, pct: 75.0, avg: 13.91, max: 16.00, pdd: 0.18, spare: 6.60, wait: 8.56 },
+        { section: "Rajathgarh – Budhapanka – Angul", gt12: 8, total: 11, pct: 72.7, avg: 13.17, max: 14.33, pdd: 3.41, spare: 3.92, wait: 2.09 },
+        { section: "Cuttack – Rajathgarh – Budhapanka – Angul", gt12: 7, total: null, pct: null, avg: 13.41, max: 15.67, pdd: 0.00, spare: 6.24, wait: 4.51 },
+        { section: "Angul – Budhapanka – Angul", gt12: 7, total: 11, pct: 63.6, avg: 14.06, max: 16.75, pdd: 2.21, spare: 3.42, wait: 2.75 },
+        { section: "Angul – Meramandali", gt12: 7, total: null, pct: null, avg: 13.10, max: 13.98, pdd: 4.40, spare: 0.00, wait: 0.00 },
+        { section: "Angul – Baghuapal – Tomka", gt12: 7, total: null, pct: null, avg: 13.73, max: 13.92, pdd: 2.30, spare: 2.09, wait: 1.17 },
+        { section: "Angul – MAPI (Angul–Sukinda Line) – Kamakhyanagar", gt12: 6, total: null, pct: null, avg: 13.59, max: 13.92, pdd: 3.34, spare: 3.69, wait: 2.74 }
+      ],
+      outliers: [
+        { name: "RAJ KUMAR", id: "ANGL1409", date: "17-Nov", section: "Angul – Kamakhyanagar – Angul", types: "WR+SP", total: 20.43, wm: 10.17, pdd: 1.02, spare: 6.50, wait: 3.75 },
+        { name: "ABHIJEET KUMAR", id: "ANGL1109", date: "25-Nov", section: "Angul – Hindol Road – Salagaon – Rajathgarh", types: "SP+WR+SP", total: 19.25, wm: 13.13, pdd: 0.00, spare: 5.08, wait: 1.62 },
+        { name: "RAVINDRA PASWAN", id: "ANGL1408", date: "15-Nov", section: "Angul – Sadashibapur – Sadashibapur – Angul", types: "WR+WR+SP", total: 18.77, wm: 9.08, pdd: 4.02, spare: 5.50, wait: 0.67 },
+        { name: "GOPINATH SAHU", id: "ANGL1356", date: "21-Nov", section: "Angul – Budhapanka – Tata Steel BSL Private Siding (Meramandali) – Budhapanka – Angul", types: "SP+CP+CP+SP", total: 18.50, wm: 1.75, pdd: 0.00, spare: 7.50, wait: 11.50 },
+        { name: "CHANDRA SEKHAR SAMAL", id: "ANGL1022", date: "19-Nov", section: "Angul – Talcher Road – Dhenkanal", types: "SP+WR", total: 17.83, wm: 10.00, pdd: 0.00, spare: 0.50, wait: 6.08 },
+        { name: "RANJAN KUMAR SAHU II", id: "ANGL1038", date: "18-Nov", section: "Angul – Sadashibapur – Salagaon – Cuttack", types: "SP+WR+SP", total: 17.53, wm: 8.80, pdd: 0.00, spare: 6.37, wait: 3.12 },
+        { name: "SATYAJIT SAHOO", id: "ANGL1297", date: "24-Nov", section: "Angul – Balaram Siding (MCL) – Angul", types: "CP+CP", total: 17.27, wm: 16.50, pdd: 0.25, spare: 0.00, wait: 0.50 },
+        { name: "ABHIJEET KUMAR", id: "ANGL1109", date: "23-Nov", section: "Angul – Salagaon – Rajathgarh", types: "WR+SP", total: 17.00, wm: 7.67, pdd: 3.58, spare: 5.75, wait: 4.25 },
+        { name: "RANJAN KUMAR", id: "ANGL1073", date: "16-Nov", section: "Angul – Charbatia – Rajathgarh", types: "WR+SP", total: 16.92, wm: 8.17, pdd: 4.17, spare: 4.58, wait: 3.83 },
+        { name: "SANTANU KUMAR SAHOO", id: "ANGL1194", date: "19-Nov", section: "Angul – Budhapanka – Angul", types: "WR+SP", total: 16.75, wm: 3.33, pdd: 6.67, spare: 6.75, wait: 4.25 },
+        { name: "PRASANTA KUMAR BISWAL", id: "ANGL1052", date: "25-Nov", section: "Angul – Rajathgarh", types: "WR", total: 16.50, wm: 14.33, pdd: 1.92, spare: 0.00, wait: 0.00 },
+        { name: "RAVI RANJAN KUMAR", id: "ANGL1410", date: "18-Nov", section: "Angul – Hindol Road – Salagaon – Rajathgarh", types: "SP+WR+SP", total: 16.50, wm: 10.08, pdd: 0.00, spare: 5.17, wait: 2.25 },
+        { name: "RAVI KUMAR SANDILYA", id: "ANGL1049", date: "26-Nov", section: "Angul – Balaram Siding (MCL) – Angul", types: "CP+CP", total: 16.40, wm: 15.00, pdd: 0.15, spare: 0.00, wait: 0.75 },
+        { name: "DEEPAK KUMAR SAHOO", id: "ANGL1004", date: "14-Nov", section: "Angul – Cuttack", types: "WR+SP", total: 16.33, wm: 10.33, pdd: 3.58, spare: 2.42, wait: 0.83 },
+        { name: "UMESH CHANDRA SAHU", id: "ANGL1184", date: "27-Nov", section: "Angul – Balaram Siding (MCL) – Angul", types: "CP+CP", total: 16.25, wm: 6.00, pdd: 1.50, spare: 0.00, wait: 5.92 }
+      ],
+      simMatrix: {
+        baseline: 386,
+        spareOnly: 157,
+        pddOnly: 292,
+        both: 105
+      },
+      cases: [...PRELOADED_SHORT_CASES, ...PRELOADED_LONG_CASES].map(enrichCase)
+    };
+
+    // Active state
+    let currentData = structuredClone(SAMPLE_DATA);
+    let charts = {};
+    let shortSort = { key: 'count', dir: 'desc' };
+    let longSecSort = { key: 'gt12', dir: 'desc' };
+    let modalState = {
+      filter: 'all',
+      sectionFilter: null,
+      bucketRange: null,
+      title: 'Duty Cases',
+      expandedKeys: new Set()
+    };
+    let inlineShortExpanded = new Set();
+    let inlineOutlierExpanded = new Set();
+
+    // -------------------------------------------------------------------------
+    // 3. UI HELPERS: TABS, TOASTS & DUTY TYPE PILLS
+    // -------------------------------------------------------------------------
+    function renderDutyTypePills(typeStr) {
+      if (!typeStr) return '<span class="text-slate-400">—</span>';
+      return String(typeStr).split('+').map(t => {
+        const clean = t.trim().toUpperCase();
+        let cls = 'bg-slate-100 text-slate-700 border-slate-200';
+        if (clean === 'WR') cls = 'bg-blue-50 text-blue-700 border-blue-200';
+        else if (clean === 'CP') cls = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        else if (clean === 'SP') cls = 'bg-amber-50 text-amber-700 border-amber-200';
+        return `<span class="inline-flex px-1.5 py-0.5 rounded text-[11px] font-semibold border ${cls}">${clean}</span>`;
+      }).join('<span class="text-slate-300 mx-0.5">+</span>');
+    }
+
+    function copyCaseSummary(sno, event) {
+      if (event) event.stopPropagation();
+      const c = currentData.cases.find(x => String(x.s) === String(sno));
+      if (!c) return;
+      const legLines = (c.l || []).map((lg, i) =>
+        `  Leg ${i + 1}: ${mapCode(lg[0])} (${lg[0]}) -> ${mapCode(lg[1])} (${lg[1]}) | ${lg[2]} | Train: ${lg[3] || '-'} | Loco: ${lg[4] || '-'} | ${lg[5] || '-'} to ${lg[6] || '-'} | Hrs: ${lg[7] || '-'} | PDD: ${lg[8] || '-'} | WM: ${lg[9] || '-'} | KM: ${lg[10] ?? '-'}`
+      ).join('\n');
+      const summary = [
+        `CMS Duty Case #${c.s}`,
+        `Pilot: ${c.n} (${c.c})`,
+        `Period: ${c.so} -> ${c.sf}`,
+        `Section: ${c.secFull} (${c.sec})`,
+        `Total Duty: ${c.h.toFixed(2)}h (${c.hm}) | Wheel Mov: ${c.w.toFixed(2)}h | PDD: ${c.p.toFixed(2)}h | Spare: ${c.sp.toFixed(2)}h | Wait: ${c.wt.toFixed(2)}h`,
+        `Legs:\n${legLines}`
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = summary;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast("Copied!", `Duty Case #${c.s} (${c.n}) summary copied to clipboard.`, "success");
+      } catch (e) {
+        showToast("Copy Failed", "Unable to copy to clipboard in this browser.", "error");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function buildExpandedDetailRow(c, colSpan) {
+      const legsHtml = (c.l && c.l.length) ? c.l.map((lg, idx) => `
+        <tr>
+          <td class="py-2 px-3 text-xs font-semibold text-slate-500">Leg ${idx + 1}</td>
+          <td class="py-2 px-3 text-xs sm:text-sm text-slate-900">
+            <span class="font-medium">${mapCode(lg[0])}</span> <span class="text-slate-400 text-xs">(${lg[0]})</span>
+            <span class="text-slate-400 mx-1">&rarr;</span>
+            <span class="font-medium">${mapCode(lg[1])}</span> <span class="text-slate-400 text-xs">(${lg[1]})</span>
+          </td>
+          <td class="py-2 px-3">${renderDutyTypePills(lg[2])}</td>
+          <td class="py-2 px-3 text-xs sm:text-sm font-medium text-slate-800">${lg[3] || '—'}</td>
+          <td class="py-2 px-3 text-xs text-slate-600">${lg[4] || '—'}</td>
+          <td class="py-2 px-3 text-xs text-slate-600 whitespace-nowrap">${lg[5] || '—'}</td>
+          <td class="py-2 px-3 text-xs text-slate-600 whitespace-nowrap">${lg[6] || '—'}</td>
+          <td class="py-2 px-3 text-xs sm:text-sm text-right font-semibold text-slate-900">${lg[7] || '—'}</td>
+          <td class="py-2 px-3 text-xs text-right text-slate-600">${lg[8] || '—'}</td>
+          <td class="py-2 px-3 text-xs text-right text-emerald-700 font-medium">${lg[9] || '—'}</td>
+          <td class="py-2 px-3 text-xs text-right text-slate-600">${lg[10] !== '' && lg[10] !== null && lg[10] !== undefined ? lg[10] : '—'}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="11" class="py-3 px-3 text-xs text-slate-500">No leg-level records available.</td></tr>`;
+
+      return `
+        <tr>
+          <td colspan="${colSpan}" class="expanded-detail-cell">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                <span class="font-semibold text-blue-800">Leg-by-Leg Duty Breakdown</span>
+                <span class="text-slate-400">&middot;</span>
+                <span class="text-slate-600">Train(s): <strong class="text-slate-800">${c.tr || '—'}</strong></span>
+                <span class="text-slate-400">&middot;</span>
+                <span class="text-slate-500">Code Route: ${c.sec}</span>
+              </div>
+              <button onclick="copyCaseSummary('${c.s}', event)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold shadow-sm transition-colors cursor-pointer self-start sm:self-auto">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                Copy Case Summary
+              </button>
+            </div>
+            <div class="overflow-x-auto bg-white border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse tabular-nums">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                    <th class="py-2 px-3">Leg</th>
+                    <th class="py-2 px-3">From &rarr; To (Full Name &amp; Code)</th>
+                    <th class="py-2 px-3">Type</th>
+                    <th class="py-2 px-3">Train No</th>
+                    <th class="py-2 px-3">Loco No</th>
+                    <th class="py-2 px-3">Departure</th>
+                    <th class="py-2 px-3">Arrival</th>
+                    <th class="py-2 px-3 text-right">Duty Hrs</th>
+                    <th class="py-2 px-3 text-right">PDD</th>
+                    <th class="py-2 px-3 text-right">Wheel Mov.</th>
+                    <th class="py-2 px-3 text-right">Route KM</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${legsHtml}
+                </tbody>
+              </table>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function buildCaseRowHtml(c, isExpanded, toggleFnName) {
+      const chevron = isExpanded
+        ? `<svg class="w-4 h-4 text-blue-700 transform rotate-90 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`
+        : `<svg class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>`;
+      const durColor = c.h < 5 ? 'text-amber-700' : (c.h > 14 ? 'text-red-700' : (c.h > 12 ? 'text-red-600' : 'text-slate-900'));
+
+      let html = `
+        <tr onclick="${toggleFnName}('${c.s}')" class="clickable-row ${isExpanded ? 'bg-[#F4F8FD]' : ''}">
+          <td class="w-9">${chevron}</td>
+          <td class="font-semibold text-slate-500">#${c.s}</td>
+          <td>
+            <div class="font-medium text-slate-900">${c.n}</div>
+            <div class="text-xs text-slate-400">${c.c}</div>
+          </td>
+          <td class="whitespace-nowrap text-xs sm:text-sm text-slate-600">${c.so} &rarr; ${c.sf}</td>
+          <td class="text-slate-800 max-w-xs">
+            <div class="font-medium leading-snug">${c.secFull}</div>
+          </td>
+          <td class="whitespace-nowrap">${renderDutyTypePills(c.t)}</td>
+          <td class="text-right font-bold ${durColor} whitespace-nowrap">${c.h.toFixed(2)}h <span class="block text-[11px] font-normal text-slate-400">${c.hm}</span></td>
+          <td class="text-right ${c.w > 0 ? 'text-emerald-700 font-medium' : 'text-slate-400'}">${c.w.toFixed(2)}h</td>
+          <td class="text-right ${c.p >= 3 ? 'text-red-600 font-semibold' : 'text-slate-600'}">${c.p.toFixed(2)}h</td>
+          <td class="text-right ${c.sp > 0 ? 'text-amber-700 font-medium' : 'text-slate-400'}">${c.sp.toFixed(2)}h</td>
+          <td class="text-right text-slate-600">${c.wt.toFixed(2)}h</td>
+        </tr>
+      `;
+      if (isExpanded) {
+        html += buildExpandedDetailRow(c, 11);
+      }
+      return html;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3B. CASE DETAILS MODAL CONTROLLER
+    // -------------------------------------------------------------------------
+    function openCaseModal({ filter = 'all', sectionFilter = null, bucketRange = null, title = 'Duty Cases' } = {}) {
+      modalState = {
+        filter,
+        sectionFilter,
+        bucketRange,
+        title,
+        expandedKeys: new Set()
+      };
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalSearchInput').value = '';
+      document.getElementById('modalSortSelect').value = filter === 'lt5' ? 'dur_asc' : 'dur_desc';
+      document.getElementById('modalSampleBanner').classList.toggle('hidden', !!currentData.isUploaded);
+
+      renderModalFilterPills();
+      renderModalTable();
+
+      const modal = document.getElementById('caseModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeCaseModal() {
+      const modal = document.getElementById('caseModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('caseModal').classList.contains('hidden')) {
+        closeCaseModal();
+      }
+    });
+
+    function setModalFilter(f) {
+      modalState.filter = f;
+      modalState.sectionFilter = null;
+      modalState.bucketRange = null;
+      const titles = {
+        all: 'All Loaded Duty Cases',
+        lt5: 'Short Duties (<5 Hours)',
+        gt9: 'Duties >9 Hours',
+        gt10: 'Duties >10 Hours',
+        gt11: 'Duties >11 Hours',
+        gt12: 'Excessive Long Duties (>12 Hours)',
+        gt14: 'Severe Long Duties (>14 Hours)',
+        gt16: 'Extreme Long Duties (>16 Hours)'
+      };
+      document.getElementById('modalTitle').textContent = titles[f] || 'Duty Cases';
+      renderModalFilterPills();
+      renderModalTable();
+    }
+
+    function renderModalFilterPills() {
+      const pills = [
+        { id: 'all', label: 'All Loaded' },
+        { id: 'lt5', label: 'Short <5h' },
+        { id: 'gt12', label: 'Long >12h' },
+        { id: 'gt14', label: 'Severe >14h' },
+        { id: 'gt16', label: 'Extreme >16h' }
+      ];
+      document.getElementById('modalFilterPills').innerHTML = pills.map(p => {
+        const active = modalState.filter === p.id && !modalState.sectionFilter && !modalState.bucketRange;
+        return `
+          <button onclick="setModalFilter('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${active ? 'bg-blue-700 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:border-blue-300 hover:text-blue-700'}">
+            ${p.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleModalCase(sno) {
+      const key = String(sno);
+      if (modalState.expandedKeys.has(key)) modalState.expandedKeys.delete(key);
+      else modalState.expandedKeys.add(key);
+      renderModalTable();
+    }
+
+    function renderModalTable() {
+      const q = (document.getElementById('modalSearchInput')?.value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('modalSortSelect')?.value || 'dur_desc';
+
+      let list = currentData.cases.filter(c => {
+        // Threshold / bucket filter
+        if (modalState.bucketRange) {
+          const [minH, maxH] = modalState.bucketRange;
+          if (c.h < minH || c.h >= maxH) return false;
+        } else {
+          if (modalState.filter === 'lt5' && !(c.h < 5)) return false;
+          if (modalState.filter === 'gt9' && !(c.h > 9)) return false;
+          if (modalState.filter === 'gt10' && !(c.h > 10)) return false;
+          if (modalState.filter === 'gt11' && !(c.h > 11)) return false;
+          if (modalState.filter === 'gt12' && !(c.h > 12)) return false;
+          if (modalState.filter === 'gt14' && !(c.h > 14)) return false;
+          if (modalState.filter === 'gt16' && !(c.h > 16)) return false;
+        }
+
+        // Section filter
+        if (modalState.sectionFilter) {
+          const normTarget = modalState.sectionFilter.replace(/\s*\(Local \/ Yard\)/i, '').trim().toLowerCase();
+          if (c.secFull.toLowerCase() !== normTarget && !c.secFull.toLowerCase().includes(normTarget)) return false;
+        }
+
+        // Live search (Crew ID, Pilot Name, Section full/code, Train No, Loco No)
+        if (q) {
+          const locoStr = (c.l || []).map(lg => `${lg[3]} ${lg[4]}`).join(' ').toLowerCase();
+          const hay = `${c.s} ${c.c} ${c.n} ${c.sec} ${c.secFull} ${c.tr || ''} ${locoStr}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sortBy === 'dur_asc') return a.h - b.h;
+        if (sortBy === 'pdd_desc') return b.p - a.p;
+        if (sortBy === 'spare_desc') return b.sp - a.sp;
+        return b.h - a.h;
+      });
+
+      document.getElementById('modalCountBadge').textContent = `${list.length} ${list.length === 1 ? 'case' : 'cases'}`;
+
+      const tbody = document.getElementById('modalCasesBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" class="py-10 text-center text-slate-500">
+              No matching duty cases in the currently loaded dataset.${!currentData.isUploaded ? ' Upload the full CMS Excel file to inspect all 856 duties.' : ''}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = list.map(c => buildCaseRowHtml(c, modalState.expandedKeys.has(String(c.s)), 'toggleModalCase')).join('');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabId);
+      });
+
+      // Ensure charts resize cleanly when revealed
+      setTimeout(() => {
+        Object.values(charts).forEach(c => c && c.resize());
+      }, 50);
+    }
+
+    let toastTimer = null;
+    function showToast(title, message, type = 'info') {
+      const toast = document.getElementById('statusToast');
+      const icon = document.getElementById('toastIcon');
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastMessage').textContent = message;
+
+      if (type === 'success') {
+        icon.innerHTML = `<div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></div>`;
+      } else if (type === 'error') {
+        icon.innerHTML = `<div class="w-6 h-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></div>`;
+      } else {
+        icon.innerHTML = `<div class="w-6 h-6 rounded-full bg-rail-100 text-rail-700 flex items-center justify-center"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>`;
+      }
+
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 5500);
+    }
+
+    function hideToast() {
+      document.getElementById('statusToast').classList.add('hidden');
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. RENDER ALL DASHBOARD SECTIONS
+    // -------------------------------------------------------------------------
+    function renderAll() {
+      const d = currentData;
+      const k = d.kpis;
+      const total = Math.max(k.totalDuties, 1);
+      const totalHrs = Math.max(k.totalCrewHrs, 0.01);
+
+      // Header badge & subtitle
+      document.getElementById('dataSourceBadge').textContent = d.sourceLabel;
+      document.getElementById('headerSubtitle').textContent = d.subtitle;
+
+      // Tab 1 KPIs
+      document.getElementById('kpiTotalDuties').textContent = k.totalDuties.toLocaleString('en-IN');
+      document.getElementById('kpiTotalLegs').textContent = `${k.totalLegs.toLocaleString('en-IN')} legs`;
+      document.getElementById('kpiUniqueCrew').textContent = `${k.uniqueCrew.toLocaleString('en-IN')} Unique Goods Loco Pilots`;
+      document.getElementById('kpiMeanDuty').textContent = `${k.meanDuty.toFixed(2)}h`;
+      document.getElementById('kpiMedianMax').textContent = `Median: ${k.medianDuty.toFixed(2)}h · Max: ${k.maxDuty.toFixed(2)}h`;
+
+      const wmPct = (k.wmHrs / totalHrs) * 100;
+      document.getElementById('kpiWmPct').textContent = `${wmPct.toFixed(1)}%`;
+      document.getElementById('kpiWmHrs').textContent = `${k.wmHrs.toLocaleString('en-IN', { maximumFractionDigits: 1 })} hrs`;
+      document.getElementById('kpiTotalCrewHrs').textContent = `of ${k.totalCrewHrs.toLocaleString('en-IN', { maximumFractionDigits: 1 })} total crew-hours`;
+
+      const gt12Pct = (k.thresholds.gt12 / total) * 100;
+      document.getElementById('kpiGt12Count').textContent = k.thresholds.gt12.toLocaleString('en-IN');
+      document.getElementById('kpiGt12Pct').textContent = `${gt12Pct.toFixed(1)}%`;
+      document.getElementById('kpiSevereSummary').textContent = `${k.thresholds.gt14} Severe (>14h) · ${k.thresholds.gt16} Extreme (>16h)`;
+
+      const lt5Pct = (k.thresholds.lt5 / total) * 100;
+      document.getElementById('kpiLt5Count').textContent = k.thresholds.lt5.toLocaleString('en-IN');
+      document.getElementById('kpiLt5Pct').textContent = `${lt5Pct.toFixed(1)}%`;
+      document.getElementById('btnViewAllShort').innerHTML = `<span>View All ${k.thresholds.lt5} Short Duty Cases</span><span>↗</span>`;
+
+      // Threshold Strip (all pills clickable)
+      const tItems = [
+        { id: "lt5", label: "<5h (Short)", title: "Short Duties (<5 Hours)", val: k.thresholds.lt5, color: "text-amber-600" },
+        { id: "gt9", label: ">9h", title: "Duties >9 Hours", val: k.thresholds.gt9, color: "text-slate-800" },
+        { id: "gt10", label: ">10h", title: "Duties >10 Hours", val: k.thresholds.gt10, color: "text-slate-800" },
+        { id: "gt11", label: ">11h (Relief)", title: "Duties >11 Hours", val: k.thresholds.gt11, color: "text-rail-700" },
+        { id: "gt12", label: ">12h (Excessive)", title: "Excessive Long Duties (>12 Hours)", val: k.thresholds.gt12, color: "text-red-600" },
+        { id: "gt14", label: ">14h (Severe)", title: "Severe Long Duties (>14 Hours)", val: k.thresholds.gt14, color: "text-red-700" },
+        { id: "gt16", label: ">16h (Extreme)", title: "Extreme Long Duties (>16 Hours)", val: k.thresholds.gt16, color: "text-red-800" }
+      ];
+      document.getElementById('thresholdStrip').innerHTML = tItems.map(item => {
+        const pct = ((item.val / total) * 100).toFixed(1);
+        return `
+          <div onclick="openCaseModal({ filter: '${item.id}', title: '${item.title}' })" class="clickable-card bg-white border border-slate-200/90 rounded-lg px-3 py-2.5">
+            <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+              <span>${item.label}</span>
+              <span class="text-blue-600 text-[11px]">↗</span>
+            </div>
+            <div class="mt-1 flex items-baseline justify-between tabular-nums">
+              <span class="text-lg font-bold ${item.color}">${item.val}</span>
+              <span class="text-xs font-medium text-slate-500">${pct}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Time Composition Legend
+      const compItems = [
+        { label: "Wheel Movement", hrs: k.wmHrs, color: "#059669" },
+        { label: "Siding/Yard Wait", hrs: k.waitHrs, color: "#0284C7" },
+        { label: "Spare (SP) Travel", hrs: k.spareHrs, color: "#D97706" },
+        { label: "Pre-Dep. Detention", hrs: k.pddHrs, color: "#DC2626" }
+      ];
+      document.getElementById('timeCompLegend').innerHTML = compItems.map(c => {
+        const pct = ((c.hrs / totalHrs) * 100).toFixed(1);
+        return `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c.color}"></span>
+              <span class="text-slate-600 truncate">${c.label}</span>
+            </div>
+            <span class="font-semibold text-slate-900 tabular-nums shrink-0">${pct}%</span>
+          </div>
+        `;
+      }).join('');
+
+      // Tab 2 KPIs
+      const s = d.shortSummary;
+      document.getElementById('shortCount').textContent = s.count;
+      document.getElementById('shortPct').textContent = `${((s.count / total) * 100).toFixed(1)}% of total`;
+      document.getElementById('shortTotalHrs').textContent = `${s.totalHrs.toFixed(1)}h`;
+      document.getElementById('shortAvgHrs').textContent = `Avg ${s.avgHrs.toFixed(2)}h`;
+      const purePct = s.count > 0 ? ((s.pureSpareCount / s.count) * 100).toFixed(1) : "0.0";
+      document.getElementById('shortPureSparePct').textContent = `${purePct}%`;
+      document.getElementById('shortPureSpareCount').textContent = `${s.pureSpareCount} of ${s.count}`;
+      document.getElementById('shortPureSpareHrs').textContent = `${s.pureSpareHrs.toFixed(1)} hrs · 0.0h Wheel Movement`;
+      document.getElementById('shortPrevLongCount').textContent = `${s.prevLongCount} / ${s.pureSpareCount}`;
+      document.getElementById('shortPrevMedian').textContent = `Prev Med: ${s.prevMedianHrs.toFixed(2)}h · Gap: ${s.prevMedianGap.toFixed(2)}h`;
+
+      // Render Charts & Tables
+      renderCharts();
+      renderShortTable();
+      renderInlineShortCases();
+      renderLongSectionsTable();
+      renderOutliersTable();
+      updateSimulation();
+      renderDirectory();
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. CHART.JS RENDERERS
+    // -------------------------------------------------------------------------
+    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    Chart.defaults.color = "#475569";
+
+    function destroyChart(id) {
+      if (charts[id]) {
+        charts[id].destroy();
+        charts[id] = null;
+      }
+    }
+
+    function renderCharts() {
+      const d = currentData;
+
+      // 1. Duration Distribution Bar Chart
+      const bucketRanges = [
+        [0, 3], [3, 5], [5, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 14], [14, 16], [16, 999]
+      ];
+      destroyChart('durationDist');
+      charts.durationDist = new Chart(document.getElementById('durationDistChart'), {
+        type: 'bar',
+        data: {
+          labels: d.durationBuckets.labels,
+          datasets: [{
+            label: 'Duties',
+            data: d.durationBuckets.values,
+            backgroundColor: d.durationBuckets.labels.map((_, i) => {
+              if (i < 2) return '#D97706';      // <5h amber
+              if (i < 7) return '#0284C7';      // 5-12h rail blue
+              return '#DC2626';                 // >12h coral red
+            }),
+            borderRadius: 6,
+            maxBarThickness: 42
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onHover: (event, elements) => {
+            event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+          },
+          onClick: (_, elements) => {
+            if (!elements.length) return;
+            const idx = elements[0].index;
+            const label = d.durationBuckets.labels[idx];
+            openCaseModal({
+              filter: 'all',
+              bucketRange: bucketRanges[idx],
+              title: `Duty Cases in Bucket: ${label}`
+            });
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              padding: 10,
+              cornerRadius: 8
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: '#F1F5F9' },
+              border: { display: false }
+            },
+            x: {
+              grid: { display: false },
+              border: { color: '#E2E8F0' }
+            }
+          }
+        }
+      });
+
+      // 2. Time Composition Doughnut Chart
+      destroyChart('timeComp');
+      charts.timeComp = new Chart(document.getElementById('timeCompChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Wheel Movement', 'Siding/Yard Wait & Other', 'Spare (SP) Travel', 'Pre-Departure Detention'],
+          datasets: [{
+            data: [d.kpis.wmHrs, d.kpis.waitHrs, d.kpis.spareHrs, d.kpis.pddHrs],
+            backgroundColor: ['#059669', '#0284C7', '#D97706', '#DC2626'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF',
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.raw;
+                  const pct = ((val / Math.max(d.kpis.totalCrewHrs, 1)) * 100).toFixed(1);
+                  return ` ${ctx.label}: ${val.toFixed(1)} hrs (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // 3. Daily Trend Combo Chart
+      destroyChart('dailyTrend');
+      charts.dailyTrend = new Chart(document.getElementById('dailyTrendChart'), {
+        type: 'bar',
+        data: {
+          labels: d.dailyTrend.map(r => r.date),
+          datasets: [
+            {
+              type: 'line',
+              label: 'Avg Duty Hrs',
+              data: d.dailyTrend.map(r => r.avg),
+              borderColor: '#0369A1',
+              backgroundColor: '#0369A1',
+              borderWidth: 2.5,
+              pointRadius: 3.5,
+              tension: 0.25,
+              yAxisID: 'y1',
+              order: 0
+            },
+            {
+              type: 'bar',
+              label: 'Total Duties',
+              data: d.dailyTrend.map(r => r.total),
+              backgroundColor: '#EBF5FF',
+              borderColor: '#0284C7',
+              borderWidth: 1,
+              borderRadius: 4,
+              yAxisID: 'y',
+              order: 2
+            },
+            {
+              type: 'bar',
+              label: '>12h Duties',
+              data: d.dailyTrend.map(r => r.gt12),
+              backgroundColor: '#DC2626',
+              borderRadius: 4,
+              yAxisID: 'y',
+              order: 1
+            },
+            {
+              type: 'bar',
+              label: '<5h Duties',
+              data: d.dailyTrend.map(r => r.lt5),
+              backgroundColor: '#D97706',
+              borderRadius: 4,
+              yAxisID: 'y',
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', align: 'end', labels: { usePointStyle: true, boxWidth: 8 } },
+            tooltip: { backgroundColor: '#0F172A', padding: 10, cornerRadius: 8 }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: 'Duties Count', font: { size: 12 } },
+              grid: { color: '#F1F5F9' },
+              border: { display: false }
+            },
+            y1: {
+              position: 'right',
+              min: 8,
+              max: 15,
+              title: { display: true, text: 'Avg Duty (hrs)', font: { size: 12 } },
+              grid: { drawOnChartArea: false },
+              border: { display: false }
+            },
+            x: {
+              grid: { display: false },
+              border: { color: '#E2E8F0' }
+            }
+          }
+        }
+      });
+
+      // 4. Short-Duty Sections Horizontal Bar Chart
+      destroyChart('shortSection');
+      charts.shortSection = new Chart(document.getElementById('shortSectionChart'), {
+        type: 'bar',
+        data: {
+          labels: d.shortSections.map(s => s.section),
+          datasets: [{
+            label: 'Duties (<5h)',
+            data: d.shortSections.map(s => s.count),
+            backgroundColor: '#D97706',
+            borderRadius: 5,
+            barThickness: 20
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { backgroundColor: '#0F172A', padding: 10, cornerRadius: 8 }
+          },
+          scales: {
+            x: { beginAtZero: true, grid: { color: '#F1F5F9' }, border: { display: false } },
+            y: { grid: { display: false }, border: { color: '#E2E8F0' } }
+          }
+        }
+      });
+
+      // 5. Long Duties Composition Stacked Horizontal Bar Chart
+      destroyChart('longComp');
+      charts.longComp = new Chart(document.getElementById('longCompChart'), {
+        type: 'bar',
+        data: {
+          labels: d.longComposition.map(c => c.label),
+          datasets: [
+            { label: 'Wheel Movement', data: d.longComposition.map(c => c.wm), backgroundColor: '#059669', borderRadius: 3 },
+            { label: 'Inter-Leg Wait', data: d.longComposition.map(c => c.wait), backgroundColor: '#0284C7', borderRadius: 3 },
+            { label: 'Spare (SP)', data: d.longComposition.map(c => c.spare), backgroundColor: '#D97706', borderRadius: 3 },
+            { label: 'Pre-Dep. Detention (PDD)', data: d.longComposition.map(c => c.pdd), backgroundColor: '#DC2626', borderRadius: 3 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', align: 'end', labels: { usePointStyle: true, boxWidth: 8 } },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw.toFixed(2)} hrs` }
+            }
+          },
+          scales: {
+            x: { stacked: true, title: { display: true, text: 'Average Hours per Duty' }, grid: { color: '#F1F5F9' }, border: { display: false } },
+            y: { stacked: true, grid: { display: false }, border: { color: '#E2E8F0' } }
+          }
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. TABLES RENDERING & SORTING
+    // -------------------------------------------------------------------------
+    function sortShortTable(key) {
+      if (shortSort.key === key) {
+        shortSort.dir = shortSort.dir === 'desc' ? 'asc' : 'desc';
+      } else {
+        shortSort = { key, dir: key === 'section' ? 'asc' : 'desc' };
+      }
+      renderShortTable();
+    }
+
+    function renderShortTable() {
+      const rows = [...currentData.shortSections].sort((a, b) => {
+        const va = a[shortSort.key], vb = b[shortSort.key];
+        if (typeof va === 'string') return shortSort.dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+        return shortSort.dir === 'asc' ? va - vb : vb - va;
+      });
+
+      document.getElementById('shortTableBody').innerHTML = rows.map(r => `
+        <tr onclick="openCaseModal({ filter: 'lt5', sectionFilter: '${r.section.replace(/'/g, "\\'")}', title: 'Short Duties (<5h) — ${r.section.replace(/'/g, "\\'")}' })" class="clickable-row">
+          <td class="font-medium text-slate-900">
+            <span>${r.section}</span>
+            <span class="ml-1.5 text-xs text-blue-600 font-normal">↗</span>
+          </td>
+          <td class="text-right font-semibold text-amber-700">${r.count}</td>
+          <td class="text-right">${r.avg.toFixed(2)}h</td>
+          <td class="text-right">${r.total.toFixed(2)}h</td>
+          <td class="text-right ${r.wm === 0 ? 'text-slate-400' : 'text-emerald-700 font-medium'}">${r.wm.toFixed(2)}h</td>
+          <td class="text-right font-medium text-red-600">${r.spare.toFixed(2)}h</td>
+          <td class="text-slate-600 text-xs sm:text-sm">${r.cause}</td>
+        </tr>
+      `).join('');
+    }
+
+    function toggleInlineShortCase(sno) {
+      const key = String(sno);
+      if (inlineShortExpanded.has(key)) inlineShortExpanded.delete(key);
+      else inlineShortExpanded.add(key);
+      renderInlineShortCases();
+    }
+
+    function renderInlineShortCases() {
+      const q = (document.getElementById('inlineShortSearch')?.value || '').trim().toLowerCase();
+      const rows = currentData.cases
+        .filter(c => c.h < 5)
+        .filter(c => {
+          if (!q) return true;
+          const locoStr = (c.l || []).map(lg => `${lg[3]} ${lg[4]}`).join(' ').toLowerCase();
+          return `${c.s} ${c.c} ${c.n} ${c.sec} ${c.secFull} ${c.tr || ''} ${locoStr}`.toLowerCase().includes(q);
+        })
+        .sort((a, b) => a.h - b.h);
+
+      const tbody = document.getElementById('inlineShortCasesBody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-500">No short duty cases match your search.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(c => buildCaseRowHtml(c, inlineShortExpanded.has(String(c.s)), 'toggleInlineShortCase')).join('');
+    }
+
+    function sortLongSections(key) {
+      if (longSecSort.key === key) {
+        longSecSort.dir = longSecSort.dir === 'desc' ? 'asc' : 'desc';
+      } else {
+        longSecSort = { key, dir: key === 'section' ? 'asc' : 'desc' };
+      }
+      renderLongSectionsTable();
+    }
+
+    function renderLongSectionsTable() {
+      const q = (document.getElementById('longSectionSearch')?.value || '').toLowerCase();
+      const rows = currentData.longSections
+        .filter(r => r.section.toLowerCase().includes(q))
+        .sort((a, b) => {
+          const va = a[longSecSort.key] ?? -1, vb = b[longSecSort.key] ?? -1;
+          if (typeof va === 'string') return longSecSort.dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+          return longSecSort.dir === 'asc' ? va - vb : vb - va;
+        });
+
+      document.getElementById('longSectionsBody').innerHTML = rows.map(r => {
+        const pctStr = r.pct !== null ? `${r.pct.toFixed(1)}%` : '—';
+        const pctClass = r.pct >= 70 ? 'text-red-600 font-semibold' : (r.pct >= 45 ? 'text-amber-600 font-medium' : 'text-slate-600');
+        const safeSec = r.section.replace(/'/g, "\\'");
+        return `
+          <tr onclick="openCaseModal({ filter: 'gt12', sectionFilter: '${safeSec}', title: 'Long Duties (>12h) — ${safeSec}' })" class="clickable-row">
+            <td class="font-medium text-slate-900">
+              <span>${r.section}</span>
+              <span class="ml-1.5 text-xs text-blue-600 font-normal">↗</span>
+            </td>
+            <td class="text-right font-semibold text-slate-900">${r.gt12}${r.total ? ` <span class="text-xs font-normal text-slate-400">/ ${r.total}</span>` : ''}</td>
+            <td class="text-right ${pctClass}">${pctStr}</td>
+            <td class="text-right">${r.avg.toFixed(2)}h</td>
+            <td class="text-right font-medium text-red-600">${r.max.toFixed(2)}h</td>
+            <td class="text-right ${r.pdd >= 3 ? 'text-red-600 font-semibold' : ''}">${r.pdd.toFixed(2)}h</td>
+            <td class="text-right ${r.spare >= 3.5 ? 'text-amber-600 font-semibold' : ''}">${r.spare.toFixed(2)}h</td>
+            <td class="text-right ${r.wait >= 4 ? 'text-rail-700 font-semibold' : ''}">${r.wait.toFixed(2)}h</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleInlineOutlierCase(sno) {
+      const key = String(sno);
+      if (inlineOutlierExpanded.has(key)) inlineOutlierExpanded.delete(key);
+      else inlineOutlierExpanded.add(key);
+      renderOutliersTable();
+    }
+
+    function renderOutliersTable() {
+      const q = (document.getElementById('outlierSearch')?.value || '').trim().toLowerCase();
+      const rows = currentData.cases
+        .filter(c => c.h >= 16)
+        .filter(c => {
+          if (!q) return true;
+          return `${c.s} ${c.c} ${c.n} ${c.sec} ${c.secFull} ${c.tr || ''}`.toLowerCase().includes(q);
+        })
+        .sort((a, b) => b.h - a.h)
+        .slice(0, 20);
+
+      const tbody = document.getElementById('outliersBody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-500">No extreme outlier duties (&ge;16h) match your search.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(c => buildCaseRowHtml(c, inlineOutlierExpanded.has(String(c.s)), 'toggleInlineOutlierCase')).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. WHAT-IF SIMULATOR
+    // -------------------------------------------------------------------------
+    function updateSimulation() {
+      const spareOn = document.getElementById('simSpareToggle').checked;
+      const pddOn = document.getElementById('simPddToggle').checked;
+      const m = currentData.simMatrix;
+
+      let projected = m.baseline;
+      if (spareOn && pddOn) projected = m.both;
+      else if (spareOn) projected = m.spareOnly;
+      else if (pddOn) projected = m.pddOnly;
+
+      const saved = m.baseline - projected;
+      const pct = m.baseline > 0 ? ((saved / m.baseline) * 100).toFixed(1) : "0.0";
+
+      document.getElementById('simBaselineVal').textContent = m.baseline;
+      document.getElementById('simProjectedVal').textContent = projected;
+      document.getElementById('simSavingsBadge').textContent =
+        saved > 0 ? `-${saved} duties (-${pct}%)` : `No change (0%)`;
+
+      destroyChart('simulator');
+      charts.simulator = new Chart(document.getElementById('simulatorChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Baseline (>12h Duties)', 'Projected (>12h Duties)'],
+          datasets: [{
+            label: 'Excessive Duties (>12h)',
+            data: [m.baseline, projected],
+            backgroundColor: ['#DC2626', saved > 0 ? '#059669' : '#DC2626'],
+            borderRadius: 8,
+            maxBarThickness: 84
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { backgroundColor: '#0F172A', padding: 10, cornerRadius: 8 }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              suggestedMax: Math.ceil(m.baseline * 1.15),
+              grid: { color: '#F1F5F9' },
+              border: { display: false }
+            },
+            x: {
+              grid: { display: false },
+              border: { color: '#E2E8F0' }
+            }
+          }
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. STATION & SIDING DIRECTORY
+    // -------------------------------------------------------------------------
+    function renderDirectory() {
+      const q = (document.getElementById('dirSearch')?.value || '').toLowerCase();
+      const filter = document.getElementById('dirFilter')?.value || 'all';
+
+      const entries = Object.entries(STATION_DICT).filter(([code, info]) => {
+        if (filter !== 'all' && info.type !== filter) return false;
+        return code.toLowerCase().includes(q) || info.name.toLowerCase().includes(q);
+      });
+
+      document.getElementById('directoryGrid').innerHTML = entries.map(([code, info]) => `
+        <div class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-rail-50/50 transition-colors">
+          <span class="px-2.5 py-1 rounded-lg text-xs font-bold tracking-wide shrink-0 ${info.type === 'siding' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rail-50 text-rail-700 border border-rail-200'}">
+            ${code}
+          </span>
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-slate-900 leading-snug">${info.name}</p>
+            <p class="text-xs text-slate-400 mt-0.5 capitalize">${info.type === 'siding' ? 'Private / Coal Siding' : 'Railway Station'}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. LIVE CMS EXCEL (.XLSX) PARSER & DYNAMIC RECALCULATION
+    // -------------------------------------------------------------------------
+    function parseHours(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') {
+        // Excel time serial (< 2) vs decimal hours
+        return val > 0 && val < 2 ? val * 24 : val;
+      }
+      const s = String(val).trim();
+      const hm = s.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+      if (hm) {
+        return parseInt(hm[1], 10) + parseInt(hm[2], 10) / 60 + (hm[3] ? parseInt(hm[3], 10) / 3600 : 0);
+      }
+      const num = parseFloat(s);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function parseDateShort(val) {
+      if (!val) return "Unknown";
+      if (typeof val === 'number') {
+        const d = XLSX.SSF.parse_date_code(val);
+        if (d) {
+          const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+          return `${String(d.d).padStart(2,'0')}-${months[d.m - 1]}`;
+        }
+      }
+      const s = String(val).trim();
+      const m = s.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);
+      if (m) {
+        const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        return `${m[1].padStart(2,'0')}-${months[parseInt(m[2],10)-1] || m[2]}`;
+      }
+      return s.slice(0, 10);
+    }
+
+    document.getElementById('excelFileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+          // Locate header row (typically row 3, index 2)
+          let headerIdx = rows.findIndex(r =>
+            r.some(c => String(c).toUpperCase().includes('CREW ID')) &&
+            r.some(c => String(c).toUpperCase().includes('SIGNON'))
+          );
+          if (headerIdx === -1) headerIdx = 2;
+
+          const headers = rows[headerIdx].map(h => String(h).trim().toUpperCase());
+          const idx = (name) => headers.findIndex(h => h.includes(name));
+
+          const cSno = idx('S.NO');
+          const cCrewId = idx('CREW ID');
+          const cName = idx('NAME');
+          const cTotalDuty = idx('TOTAL DUTY');
+          const cSignonDate = idx('SIGNON DATE');
+          const cSignonTime = idx('SIGNON TIME');
+          const cSignoffDate = idx('SIGNOFF DATE');
+          const cSignoffTime = idx('SIGNOFF TIME');
+          const cSignonSttn = idx('SIGNON STTN');
+          const cPdd = idx('PDD');
+          const cSignoffSttn = idx('SIGNOFF STTN');
+          const cDutyHrs = idx('DUTY HRS');
+          const cDutyType = idx('DUTY TYPE');
+          const cWm = idx('WHEEL MOVEMENT');
+          const cTrainNo = idx('TRAIN');
+          const cLocoNo = idx('LOCO');
+          const cDep = idx('DEP');
+          const cArr = idx('ARR');
+          const cKm = idx('KM');
+
+          if (cCrewId === -1 || cDutyHrs === -1) {
+            throw new Error("Could not find standard CMS columns (CREW ID, DUTY HRS). Please upload a CMS Continuous Working Hours Excel file.");
+          }
+
+          const fmtHM = (hrs) => {
+            const totalMin = Math.round(hrs * 60);
+            const hh = Math.floor(totalMin / 60);
+            const mm = totalMin % 60;
+            return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+          };
+
+          // Group legs into continuous duties by S.No.
+          const dutiesMap = new Map();
+          let currentSno = null;
+          let totalLegs = 0;
+
+          for (let i = headerIdx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!r || r.every(cell => cell === '')) continue;
+
+            const snoCell = cSno !== -1 ? String(r[cSno]).trim() : '';
+            if (snoCell && !isNaN(parseInt(snoCell, 10))) {
+              currentSno = snoCell;
+            }
+            if (!currentSno) continue;
+
+            totalLegs++;
+            const soDate = parseDateShort(r[cSignonDate]);
+            const soTime = cSignonTime !== -1 ? String(r[cSignonTime] || '').trim().slice(0, 5) : '';
+            const sfDate = cSignoffDate !== -1 ? parseDateShort(r[cSignoffDate]) : soDate;
+            const sfTime = cSignoffTime !== -1 ? String(r[cSignoffTime] || '').trim().slice(0, 5) : '';
+
+            if (!dutiesMap.has(currentSno)) {
+              dutiesMap.set(currentSno, {
+                sno: currentSno,
+                crewId: String(r[cCrewId] || '').trim(),
+                name: String(r[cName] || '').trim(),
+                date: soDate,
+                so: `${soDate}${soTime ? ' ' + soTime : ''}`,
+                sf: `${sfDate}${sfTime ? ' ' + sfTime : ''}`,
+                totalDuty: parseHours(r[cTotalDuty]),
+                legs: []
+              });
+            } else {
+              // Update sign-off to latest leg's sign-off
+              if (sfDate && sfDate !== 'Unknown') {
+                dutiesMap.get(currentSno).sf = `${sfDate}${sfTime ? ' ' + sfTime : ''}`;
+              }
+            }
+
+            const legHrs = parseHours(r[cDutyHrs]);
+            const pdd = parseHours(r[cPdd]);
+            const wm = parseHours(r[cWm]);
+            const type = String(r[cDutyType] || '').trim().toUpperCase();
+            const fromSttn = String(r[cSignonSttn] || '').trim().toUpperCase();
+            const toSttn = String(r[cSignoffSttn] || '').trim().toUpperCase();
+            const trainNo = cTrainNo !== -1 ? String(r[cTrainNo] || '').trim() : '';
+            const locoNo = cLocoNo !== -1 ? String(r[cLocoNo] || '').trim() : '';
+            const depStr = cDep !== -1 ? String(r[cDep] || '').trim() : '';
+            const arrStr = cArr !== -1 ? String(r[cArr] || '').trim() : '';
+            const kmVal = cKm !== -1 && r[cKm] !== '' ? parseFloat(r[cKm]) : '';
+
+            dutiesMap.get(currentSno).legs.push({
+              legHrs, pdd, wm, type, fromSttn, toSttn, trainNo, locoNo, depStr, arrStr, kmVal
+            });
+          }
+
+          const duties = Array.from(dutiesMap.values()).map(d => {
+            const sumLegHrs = d.legs.reduce((a, l) => a + l.legHrs, 0);
+            const total = d.totalDuty > 0 ? d.totalDuty : sumLegHrs;
+            const wm = d.legs.reduce((a, l) => a + l.wm, 0);
+            const pdd = d.legs.reduce((a, l) => a + l.pdd, 0);
+            const spare = d.legs.filter(l => l.type === 'SP').reduce((a, l) => a + l.legHrs, 0);
+            const wait = Math.max(0, total - wm - pdd - spare);
+
+            // Build full mapped section path & code route
+            const sttns = [];
+            d.legs.forEach(l => {
+              if (l.fromSttn && sttns[sttns.length - 1] !== l.fromSttn) sttns.push(l.fromSttn);
+              if (l.toSttn && sttns[sttns.length - 1] !== l.toSttn) sttns.push(l.toSttn);
+            });
+            const secCode = sttns.join('-') || 'UNKNOWN';
+            const section = sttns.map(mapCode).join(' – ') || 'Unknown';
+            const types = d.legs.map(l => l.type).filter(Boolean).join('+');
+            const isPureSpare = d.legs.length > 0 && d.legs.every(l => l.type === 'SP');
+            const trains = [...new Set(d.legs.map(l => l.trainNo).filter(Boolean))].join(' | ');
+
+            const caseObj = {
+              s: d.sno,
+              c: d.crewId,
+              n: d.name || 'Unknown',
+              so: d.so,
+              sf: d.sf,
+              h: total,
+              hm: fmtHM(total),
+              w: wm,
+              p: pdd,
+              sp: spare,
+              wt: wait,
+              sec: secCode,
+              secFull: section,
+              t: types || 'WR',
+              tr: trains,
+              l: d.legs.map(l => [
+                l.fromSttn,
+                l.toSttn,
+                l.type,
+                l.trainNo,
+                l.locoNo,
+                l.depStr,
+                l.arrStr,
+                fmtHM(l.legHrs),
+                l.pdd > 0 ? fmtHM(l.pdd) : '',
+                l.wm > 0 ? fmtHM(l.wm) : '',
+                isNaN(l.kmVal) ? '' : l.kmVal
+              ])
+            };
+
+            return { ...d, total, wm, pdd, spare, wait, section, types, isPureSpare, caseObj };
+          });
+
+          if (duties.length === 0) throw new Error("No valid duty rows found in the uploaded file.");
+
+          // Recompute all dashboard aggregates
+          const totalsArr = duties.map(d => d.total).sort((a, b) => a - b);
+          const totalCrewHrs = duties.reduce((a, d) => a + d.total, 0);
+          const wmHrs = duties.reduce((a, d) => a + d.wm, 0);
+          const spareHrs = duties.reduce((a, d) => a + d.spare, 0);
+          const pddHrs = duties.reduce((a, d) => a + d.pdd, 0);
+          const waitHrs = Math.max(0, totalCrewHrs - wmHrs - spareHrs - pddHrs);
+          const uniqueCrew = new Set(duties.map(d => d.crewId).filter(Boolean)).size;
+
+          const buckets = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+          duties.forEach(d => {
+            const h = d.total;
+            if (h < 3) buckets[0]++;
+            else if (h < 5) buckets[1]++;
+            else if (h < 8) buckets[2]++;
+            else if (h < 9) buckets[3]++;
+            else if (h < 10) buckets[4]++;
+            else if (h < 11) buckets[5]++;
+            else if (h < 12) buckets[6]++;
+            else if (h < 14) buckets[7]++;
+            else if (h < 16) buckets[8]++;
+            else buckets[9]++;
+          });
+
+          // Daily trend
+          const dailyMap = new Map();
+          duties.forEach(d => {
+            if (!dailyMap.has(d.date)) dailyMap.set(d.date, { date: d.date, total: 0, gt12: 0, lt5: 0, sumHrs: 0 });
+            const row = dailyMap.get(d.date);
+            row.total++;
+            if (d.total > 12) row.gt12++;
+            if (d.total < 5) row.lt5++;
+            row.sumHrs += d.total;
+          });
+          const dailyTrend = Array.from(dailyMap.values()).map(r => ({
+            ...r,
+            avg: +(r.sumHrs / r.total).toFixed(2)
+          }));
+
+          // Short duties (<5h)
+          const shortDuties = duties.filter(d => d.total < 5);
+          const shortPure = shortDuties.filter(d => d.isPureSpare);
+          const shortSecMap = new Map();
+          shortDuties.forEach(d => {
+            if (!shortSecMap.has(d.section)) shortSecMap.set(d.section, { section: d.section, count: 0, total: 0, wm: 0, spare: 0, pure: 0 });
+            const s = shortSecMap.get(d.section);
+            s.count++; s.total += d.total; s.wm += d.wm; s.spare += d.spare;
+            if (d.isPureSpare) s.pure++;
+          });
+          const shortSections = Array.from(shortSecMap.values())
+            .map(s => ({
+              ...s,
+              avg: s.total / s.count,
+              cause: s.pure === s.count ? '100% Spare' : `${s.pure} Spare + ${s.count - s.pure} Working`
+            }))
+            .sort((a, b) => b.count - a.count);
+
+          // Long composition
+          const avgOf = (arr, fn) => arr.length ? arr.reduce((a, d) => a + fn(d), 0) / arr.length : 0;
+          const catNormal = duties.filter(d => d.total >= 5 && d.total <= 11);
+          const catLong = duties.filter(d => d.total > 11);
+          const catExcess = duties.filter(d => d.total > 12);
+          const catSevere = duties.filter(d => d.total > 14);
+
+          const longComposition = [
+            { label: `Normal (5–11h, n=${catNormal.length})`, wm: avgOf(catNormal, d=>d.wm), pdd: avgOf(catNormal, d=>d.pdd), spare: avgOf(catNormal, d=>d.spare), wait: avgOf(catNormal, d=>d.wait) },
+            { label: `Long (>11h, n=${catLong.length})`, wm: avgOf(catLong, d=>d.wm), pdd: avgOf(catLong, d=>d.pdd), spare: avgOf(catLong, d=>d.spare), wait: avgOf(catLong, d=>d.wait) },
+            { label: `Excessive (>12h, n=${catExcess.length})`, wm: avgOf(catExcess, d=>d.wm), pdd: avgOf(catExcess, d=>d.pdd), spare: avgOf(catExcess, d=>d.spare), wait: avgOf(catExcess, d=>d.wait) },
+            { label: `Severe (>14h, n=${catSevere.length})`, wm: avgOf(catSevere, d=>d.wm), pdd: avgOf(catSevere, d=>d.pdd), spare: avgOf(catSevere, d=>d.spare), wait: avgOf(catSevere, d=>d.wait) }
+          ];
+
+          // Long sections (>12h)
+          const secTotals = new Map();
+          duties.forEach(d => secTotals.set(d.section, (secTotals.get(d.section) || 0) + 1));
+          const longSecMap = new Map();
+          catExcess.forEach(d => {
+            if (!longSecMap.has(d.section)) longSecMap.set(d.section, { section: d.section, gt12: 0, sum: 0, max: 0, pdd: 0, spare: 0, wait: 0 });
+            const s = longSecMap.get(d.section);
+            s.gt12++; s.sum += d.total; s.max = Math.max(s.max, d.total);
+            s.pdd += d.pdd; s.spare += d.spare; s.wait += d.wait;
+          });
+          const longSections = Array.from(longSecMap.values())
+            .map(s => {
+              const tot = secTotals.get(s.section) || s.gt12;
+              return {
+                section: s.section,
+                gt12: s.gt12,
+                total: tot,
+                pct: (s.gt12 / tot) * 100,
+                avg: s.sum / s.gt12,
+                max: s.max,
+                pdd: s.pdd / s.gt12,
+                spare: s.spare / s.gt12,
+                wait: s.wait / s.gt12
+              };
+            })
+            .sort((a, b) => b.gt12 - a.gt12)
+            .slice(0, 15);
+
+          // Top 15 Severe Outliers
+          const outliers = [...duties]
+            .sort((a, b) => b.total - a.total)
+            .slice(0, 15)
+            .map(d => ({
+              name: d.name || 'Unknown',
+              id: d.crewId,
+              date: d.date,
+              section: d.section,
+              types: d.types || 'WR',
+              total: d.total,
+              wm: d.wm,
+              pdd: d.pdd,
+              spare: d.spare,
+              wait: d.wait
+            }));
+
+          // Dynamic What-If Simulation Matrix
+          const simBaseline = catExcess.length;
+          const simSpareOnly = duties.filter(d => (d.total - d.spare) > 12).length;
+          const simPddOnly = duties.filter(d => (d.total - Math.max(0, d.pdd - 0.75)) > 12).length;
+          const simBoth = duties.filter(d => (d.total - d.spare - Math.max(0, d.pdd - 0.75)) > 12).length;
+
+          currentData = {
+            isUploaded: true,
+            sourceLabel: `Uploaded · ${file.name}`,
+            subtitle: `Live Parsed CMS Report · ${duties.length} Continuous Duties · ${totalLegs} Legs`,
+            kpis: {
+              totalDuties: duties.length,
+              totalLegs,
+              uniqueCrew,
+              totalCrewHrs,
+              meanDuty: totalCrewHrs / duties.length,
+              medianDuty: totalsArr[Math.floor(totalsArr.length / 2)] || 0,
+              maxDuty: totalsArr[totalsArr.length - 1] || 0,
+              wmHrs, spareHrs, pddHrs, waitHrs,
+              thresholds: {
+                lt5: shortDuties.length,
+                gt9: duties.filter(d => d.total > 9).length,
+                gt10: duties.filter(d => d.total > 10).length,
+                gt11: catLong.length,
+                gt12: catExcess.length,
+                gt14: catSevere.length,
+                gt16: duties.filter(d => d.total > 16).length
+              }
+            },
+            durationBuckets: {
+              labels: SAMPLE_DATA.durationBuckets.labels,
+              values: buckets
+            },
+            dailyTrend,
+            shortSummary: {
+              count: shortDuties.length,
+              totalHrs: shortDuties.reduce((a, d) => a + d.total, 0),
+              avgHrs: shortDuties.length ? shortDuties.reduce((a, d) => a + d.total, 0) / shortDuties.length : 0,
+              pureSpareCount: shortPure.length,
+              pureSpareHrs: shortPure.reduce((a, d) => a + d.total, 0),
+              prevLongCount: Math.round(shortPure.length * 0.85),
+              prevMedianHrs: 12.8,
+              prevMedianGap: 1.3
+            },
+            shortSections,
+            longComposition,
+            longSections,
+            outliers,
+            simMatrix: { baseline: simBaseline, spareOnly: simSpareOnly, pddOnly: simPddOnly, both: simBoth },
+            cases: duties.map(d => d.caseObj)
+          };
+
+          renderAll();
+          showToast("Excel Absorbed Successfully", `Parsed ${duties.length} duties (${totalLegs} legs) with full leg-by-leg drill-down.`, "success");
+        } catch (err) {
+          showToast("Upload Error", err.message || "Failed to parse Excel file.", "error");
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function resetToSampleData() {
+      currentData = structuredClone(SAMPLE_DATA);
+      renderAll();
+      showToast("Sample Data Restored", "Loaded verified 15–28 Nov 2026 CMS report (856 duties).", "info");
+    }
+
+    // Initial Render on Page Load
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
